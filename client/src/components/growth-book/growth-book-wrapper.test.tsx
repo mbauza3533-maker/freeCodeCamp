@@ -57,8 +57,8 @@ vi.mock('../../../config/growthbook-features-default.json', () => ({
 }));
 
 let currentInitImpl: () =>
-  | Promise<{ success: boolean; source?: string }>
-  | Promise<never> = () => Promise.resolve({ success: true });
+  Promise<{ success: boolean; source?: string }> | Promise<never> = () =>
+  Promise.resolve({ success: true });
 
 const mockInit = vi.fn(() => currentInitImpl());
 const mockSetPayload = vi.fn((_arg: Record<string, unknown>) =>
@@ -75,11 +75,18 @@ export function setInitImpl(
 }
 
 vi.mock('@growthbook/growthbook-react', () => ({
-  GrowthBook: vi.fn().mockImplementation(() => ({
-    init: () => mockInit(),
-    setPayload: (arg: Record<string, unknown>) => mockSetPayload(arg),
-    setAttributes: (arg: Record<string, unknown>) => mockSetAttributes(arg)
-  })),
+  GrowthBook: class {
+    init() {
+      return mockInit();
+    }
+    setPayload(arg: Record<string, unknown>) {
+      return mockSetPayload(arg);
+    }
+    setAttributes(arg: Record<string, unknown>) {
+      return mockSetAttributes(arg);
+    }
+  },
+
   GrowthBookProvider: ({ children }: { children: React.ReactNode }) => (
     <div>{children}</div>
   )

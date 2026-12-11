@@ -1,7 +1,7 @@
-// TODO: This might be cleaner as a class.
-import pythonWorkerData from '../../../../config/browser-scripts/python-worker.json';
+import browserScripts from '@freecodecamp/browser-scripts/package.json';
 
-const pythonWorkerSrc = `/js/${pythonWorkerData.filename}.js`;
+// TODO: This might be cleaner as a class.
+const pythonWorkerSrc = `/js/workers/${browserScripts.version}/python-worker.js`;
 
 let worker: Worker | null = null;
 let listener: ((event: MessageEvent) => void) | null = null;
@@ -23,12 +23,7 @@ function getPythonWorker(): Worker {
 type PythonWorkerEvent = {
   data: {
     type:
-      | 'print'
-      | 'input'
-      | 'contentLoaded'
-      | 'reset'
-      | 'stopped'
-      | 'is-alive';
+      'print' | 'input' | 'contentLoaded' | 'reset' | 'stopped' | 'is-alive';
     text?: string;
   };
 };

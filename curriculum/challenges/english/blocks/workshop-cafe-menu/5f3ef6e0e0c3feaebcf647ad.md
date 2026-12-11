@@ -1,8 +1,8 @@
 ---
 id: 5f3ef6e0e0c3feaebcf647ad
-title: Step 47
+title: Step 43
 challengeType: 0
-dashedName: step-47
+dashedName: step-43
 ---
 
 # --description--
@@ -40,7 +40,7 @@ assert.match(document.querySelectorAll('h2')?.[1]?.innerText, /Desserts/i);
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Cafe Menu</title>
-    <link href="styles.css" rel="stylesheet"/>
+    <link href="styles.css" rel="stylesheet" />
   </head>
   <body>
     <div class="menu">
@@ -65,10 +65,11 @@ assert.match(document.querySelectorAll('h2')?.[1]?.innerText, /Desserts/i);
             <p class="flavor">Mocha</p><p class="price">4.50</p>
           </article>
         </section>
---fcc-editable-region--
         <section>
-        </section>
 --fcc-editable-region--
+          
+--fcc-editable-region--
+        </section>
       </main>
     </div>
   </body>
@@ -102,7 +103,7 @@ h1, h2, p {
 
 .price {
   text-align: right;
-  width: 25%
+  width: 25%;
 }
 ```
 

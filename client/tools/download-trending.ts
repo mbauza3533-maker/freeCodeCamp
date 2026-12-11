@@ -1,7 +1,6 @@
 import { readFileSync, writeFileSync } from 'fs';
 import path from 'path';
 
-import fetch from 'node-fetch';
 import yaml from 'js-yaml';
 import { config } from 'dotenv';
 
@@ -57,7 +56,7 @@ const download = async (clientLocale: string) => {
       return trendingJSON;
     } catch (error) {
       if (process.env.FREECODECAMP_NODE_ENV === 'production') {
-        throw new Error((error as Error).message);
+        throw new Error((error as Error).message, { cause: error });
       }
 
       return loadLocalTrendingJSON();

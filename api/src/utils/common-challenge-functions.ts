@@ -1,8 +1,10 @@
-import type { ExamResults, user, Prisma } from '@prisma/client';
+import { setTimeout } from 'node:timers/promises';
+
+import { Prisma, type ExamResults, type user } from '@prisma/client';
 import { FastifyInstance } from 'fastify';
 import { omit, pick } from 'lodash-es';
-import { challengeTypes } from '../../../shared/config/challenge-types.js';
-import { getChallenges } from './get-challenges.js';
+import { challengeTypes } from '@freecodecamp/shared/config/challenge-types';
+import { challenges, savableChallenges } from './get-challenges.js';
 import { normalizeDate } from './normalize.js';
 
 export const jsCertProjectIds = [
@@ -13,15 +15,15 @@ export const jsCertProjectIds = [
   'aa2e6f85cab2ab736c9a9b24'
 ];
 
-export const multifileCertProjectIds = getChallenges()
+export const multifileCertProjectIds = challenges
   .filter(c => c.challengeType === challengeTypes.multifileCertProject)
   .map(c => c.id);
 
-export const multifilePythonCertProjectIds = getChallenges()
+export const multifilePythonCertProjectIds = challenges
   .filter(c => c.challengeType === challengeTypes.multifilePythonCertProject)
   .map(c => c.id);
 
-export const msTrophyChallenges = getChallenges()
+export const msTrophyChallenges = challenges
   .filter(challenge => challenge.challengeType === challengeTypes.msTrophy)
   .map(({ id, msTrophyId }) => ({ id, msTrophyId }));
 
@@ -106,6 +108,29 @@ export function saveUserChallengeData(
 }
 
 /**
+ * Retries function iff it fails due to a deadlock or write conflict.
+ * @param fn The function that could fail.
+ * @param timeout Delay before retrying (optional defaulting to 1000).
+ * @returns Promise returned by fn().
+ */
+export async function retryIfWriteConflict<T>(
+  fn: () => Promise<T>,
+  timeout = 1000
+): Promise<T> {
+  return await fn().catch(async (error: unknown) => {
+    if (
+      !(error instanceof Prisma.PrismaClientKnownRequestError) ||
+      error.code !== 'P2034'
+    ) {
+      throw error;
+    }
+
+    await setTimeout(timeout);
+    return fn();
+  });
+}
+
+/**
  * Helper function to update a user's challenge data. Used in challenge
  * submission endpoints.
  * TODO: Keep refactoring. This function does too much.
@@ -133,11 +158,7 @@ export async function updateUserChallengeData(
     _completedChallenge;
   let completedChallenge: CompletedChallenge;
 
-  if (
-    jsCertProjectIds.includes(challengeId) ||
-    multifileCertProjectIds.includes(challengeId) ||
-    multifilePythonCertProjectIds.includes(challengeId)
-  ) {
+  if (savableChallenges.has(challengeId)) {
     completedChallenge = {
       ..._completedChallenge,
       files: files?.map(
@@ -198,10 +219,7 @@ export async function updateUserChallengeData(
       ? [...progressTimestamps, newProgressTimeStamp]
       : progressTimestamps;
 
-  if (
-    multifileCertProjectIds.includes(challengeId) ||
-    multifilePythonCertProjectIds.includes(challengeId)
-  ) {
+  if (savableChallenges.has(challengeId)) {
     const challengeToSave: SavedChallenge = {
       id: challengeId,
       lastSavedDate: newProgressTimeStamp,
@@ -222,8 +240,8 @@ export async function updateUserChallengeData(
     challenge => challenge.id !== challengeId
   );
 
-  const { savedChallenges: userSavedChallenges } =
-    await fastify.prisma.user.update({
+  const updateUser = () =>
+    fastify.prisma.user.update({
       where: { id: user.id },
       data: {
         completedChallenges: userCompletedChallenges,
@@ -238,6 +256,9 @@ export async function updateUserChallengeData(
         savedChallenges: true
       }
     });
+
+  const { savedChallenges: userSavedChallenges } =
+    await retryIfWriteConflict(updateUser);
 
   return {
     alreadyCompleted,

@@ -1,24 +1,25 @@
 import { existsSync, readdirSync } from 'fs';
 import { resolve } from 'path';
-import { isEmpty } from 'lodash';
+import { isEmpty, cloneDeep } from 'lodash';
 import debug from 'debug';
 
 import { parseMD } from '../../tools/challenge-parser/parser';
-import { createPoly } from '../../shared-dist/utils/polyvinyl';
-import { isAuditedSuperBlock } from '../../shared-dist/utils/is-audited';
+import { createPoly } from '@freecodecamp/shared/utils/polyvinyl';
+import { isAuditedSuperBlock } from '@freecodecamp/shared/utils/is-audited';
 import {
   CommentDictionary,
   translateCommentsInChallenge
 } from '../../tools/challenge-parser/translation-parser';
-import { SuperBlocks } from '../../shared-dist/config/curriculum';
-import type { Chapter } from '../../shared-dist/config/chapters';
-import { Certification } from '../../shared-dist/config/certification-settings';
-import { getSuperOrder } from './utils.js';
+import { SuperBlocks } from '@freecodecamp/shared/config/curriculum';
+import type { Chapter } from '@freecodecamp/shared/config/chapters';
+import { Certification } from '@freecodecamp/shared/config/certification-settings';
+import { getSuperOrder } from './super-order.js';
 import type {
   BlockStructure,
   Challenge,
   ChallengeFile
 } from './file-handler.js';
+import { SHOW_UPCOMING_CHANGES } from './config';
 
 const log = debug('fcc:build-superblock');
 
@@ -116,7 +117,7 @@ export function validateChallenges(
 /**
  * Builds a block object from challenges and meta data
  * @param {Array<object>} foundChallenges - Array of challenge objects
- * @param {object} meta - Meta object with name, dashedName, and challengeOrder
+ * @param {object} meta - Meta object with dashedName and challengeOrder
  * @returns {object} Block object with ordered challenges
  */
 export function buildBlock(foundChallenges: Challenge[], meta: Meta) {
@@ -144,9 +145,11 @@ export function buildBlock(foundChallenges: Challenge[], meta: Meta) {
  * @returns {object} The challenge object with added meta information
  */
 export function addMetaToChallenge(
-  challenge: Partial<Challenge>,
+  challengeIn: Partial<Challenge>,
   meta: Meta
 ): Challenge {
+  const challenge = cloneDeep(challengeIn);
+
   const challengeOrderIndex = meta.challengeOrder.findIndex(
     ({ id }) => id === challenge.id
   );
@@ -372,10 +375,7 @@ export class BlockCreator {
       throw Error(`Block directory not found: ${blockContentDir}`);
     }
 
-    if (
-      block.isUpcomingChange &&
-      process.env.SHOW_UPCOMING_CHANGES !== 'true'
-    ) {
+    if (block.isUpcomingChange && !SHOW_UPCOMING_CHANGES) {
       log(`Ignoring upcoming block ${blockName}`);
       return null;
     }
@@ -415,7 +415,7 @@ export class BlockCreator {
     const blockResult = buildBlock(foundChallenges, meta);
 
     log(
-      `Completed block "${meta.name}" with ${blockResult.challenges.length} challenges (${blockResult.challenges.filter(c => !c.missing).length} built successfully)`
+      `Completed block "${meta.dashedName}" with ${blockResult.challenges.length} challenges (${blockResult.challenges.filter(c => !c.missing).length} built successfully)`
     );
 
     return blockResult;
@@ -480,6 +480,9 @@ export function transformSuperBlock(
   { showComingSoon } = { showComingSoon: false }
 ) {
   let blocks: BlockInfo[] = [];
+  const shouldAllowEmptyBlocks =
+    !showComingSoon &&
+    superblockData.chapters?.every(chapter => chapter.comingSoon);
 
   // Handle simple blocks array format
   if (superblockData.blocks) {
@@ -514,7 +517,7 @@ export function transformSuperBlock(
     }
   }
 
-  if (isEmpty(blocks)) {
+  if (isEmpty(blocks) && !shouldAllowEmptyBlocks) {
     throw Error(`No blocks found in superblock data`);
   }
 

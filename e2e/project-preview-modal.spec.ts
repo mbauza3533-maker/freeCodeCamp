@@ -1,6 +1,8 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures/isolated-user';
 
 import translations from '../client/i18n/locales/english/translations.json';
+
+test.use({ userPreset: 'certified' });
 
 test.describe('Should be shown automatically', () => {
   test.beforeEach(async ({ page }) => {
@@ -52,7 +54,7 @@ test.describe('Should be shown automatically', () => {
 test.describe('Should be shown manually', () => {
   test.beforeEach(async ({ page }) => {
     const urlWithProjectPreview =
-      '/learn/full-stack-developer/lab-drum-machine/build-drum-machine';
+      '/learn/javascript-v9/lab-drum-machine/build-drum-machine';
     await page.goto(urlWithProjectPreview);
   });
 

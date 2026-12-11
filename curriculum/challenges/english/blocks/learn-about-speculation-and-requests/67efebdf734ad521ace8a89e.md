@@ -3,6 +3,7 @@ id: 67efebdf734ad521ace8a89e
 title: Task 57
 challengeType: 22
 dashedName: task-57
+lang: en-US
 ---
 
 <!-- (audio) Jake: Sure, Jessica. It could be an unpatched vulnerability. -->
@@ -33,7 +34,7 @@ This two-word phrase refers to a security flaw in a system that lacks a fix or u
 
 Together, an `unpatched vulnerability` is a security weakness that has not been fixed or updated. Hackers can exploit these weaknesses to attack a system. For example:
 
-`We need to fix the unpatched vulnerability now.` - The team knows about security problem but it hasn't been repaired yet.
+`We need to fix the unpatched vulnerability now.` - The team knows about a security problem but it hasn't been repaired yet.
 
 # --scene--
 

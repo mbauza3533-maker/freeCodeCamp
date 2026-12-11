@@ -2,28 +2,29 @@ import React, { Component, ReactNode } from 'react';
 import type { TFunction } from 'i18next';
 import { withTranslation } from 'react-i18next';
 import { connect } from 'react-redux';
-import ScrollableAnchor from 'react-scrollable-anchor';
+import { Element } from 'react-scroll';
 import { bindActionCreators, Dispatch } from 'redux';
 import { createSelector } from 'reselect';
 import { Spacer } from '@freecodecamp/ui';
 
-import { challengeTypes } from '../../../../../shared-dist/config/challenge-types';
+import { challengeTypes } from '@freecodecamp/shared/config/challenge-types';
 import {
   chapterBasedSuperBlocks,
   SuperBlocks
-} from '../../../../../shared-dist/config/curriculum';
+} from '@freecodecamp/shared/config/curriculum';
 import envData from '../../../../config/env.json';
-import { isAuditedSuperBlock } from '../../../../../shared-dist/utils/is-audited';
+import { isAuditedSuperBlock } from '@freecodecamp/shared/utils/is-audited';
 import Caret from '../../../assets/icons/caret';
 import { Link } from '../../../components/helpers';
 import { completedChallengesSelector } from '../../../redux/selectors';
 import { playTone } from '../../../utils/tone';
 import { makeExpandedBlockSelector, toggleBlock } from '../redux';
 import { isProjectBased } from '../../../utils/curriculum-layout';
+import { removeModuleChallenges } from '../../../redux/actions';
 import {
   BlockLayouts,
   BlockLabel as BlockLabelType
-} from '../../../../../shared-dist/config/blocks';
+} from '@freecodecamp/shared/config/blocks';
 import CheckMark from './check-mark';
 import {
   GridMapChallenges,
@@ -31,8 +32,8 @@ import {
   ChallengesWithDialogues
 } from './challenges';
 import BlockLabel from './block-label';
-import BlockIntros from './block-intros';
 import BlockHeader from './block-header';
+import ResetProgressModal from './reset-progress-modal';
 
 import '../intro.css';
 import './block.css';
@@ -49,11 +50,11 @@ const mapStateToProps = (state: unknown, ownProps: { block: string }) => {
       isExpanded,
       completedChallengeIds: completedChallenges.map(({ id }) => id)
     })
-  )(state as Record<string, unknown>);
+  )(state);
 };
 
 const mapDispatchToProps = (dispatch: Dispatch) =>
-  bindActionCreators({ toggleBlock }, dispatch);
+  bindActionCreators({ toggleBlock, removeModuleChallenges }, dispatch);
 
 interface ChallengeInfo {
   id: string;
@@ -62,7 +63,6 @@ interface ChallengeInfo {
   dashedName: string;
   challengeType: number;
   blockLayout: BlockLayouts;
-  superBlock: SuperBlocks;
 }
 
 interface BlockProps {
@@ -74,15 +74,32 @@ interface BlockProps {
   superBlock: SuperBlocks;
   t: TFunction;
   toggleBlock: typeof toggleBlock;
+  removeModuleChallenges: typeof removeModuleChallenges;
+  accordion?: boolean;
+  /**
+   * When true, expands all chapters and modules and hides those with no matching challenges.
+   * Used during search/filter.
+   */
+  expandAll?: boolean;
 }
 
-export class Block extends Component<BlockProps> {
+interface BlockState {
+  showResetModal: boolean;
+}
+
+export class Block extends Component<BlockProps, BlockState> {
   static displayName: string;
   constructor(props: BlockProps) {
     super(props);
 
+    this.state = {
+      showResetModal: false
+    };
     this.handleBlockClick = this.handleBlockClick.bind(this);
-    this.handleBlockHover = this.handleBlockHover.bind(this);
+    this.handleChallengeClick = this.handleChallengeClick.bind(this);
+    this.handleResetClick = this.handleResetClick.bind(this);
+    this.handleResetConfirm = this.handleResetConfirm.bind(this);
+    this.handleResetModalClose = this.handleResetModalClose.bind(this);
   }
 
   handleBlockClick = (): void => {
@@ -91,18 +108,26 @@ export class Block extends Component<BlockProps> {
     toggleBlock(block);
   };
 
-  /*
-   * This function handles the block hover event.
-   * It also updates the URL hash to reflect the current block.
-   */
-  handleBlockHover = (): void => {
+  handleChallengeClick = (): void => {
     const { block } = this.props;
-    // Convert block to dashed format
     const dashedBlock = block
       .toLowerCase()
       .replace(/\s+/g, '-')
       .replace(/[^a-z0-9-]/g, '');
     window.history.pushState(null, '', `#${dashedBlock}`);
+  };
+
+  handleResetClick = (): void => {
+    this.setState({ showResetModal: true });
+  };
+
+  handleResetConfirm = (removedChallengeIds: string[]): void => {
+    const { removeModuleChallenges } = this.props;
+    removeModuleChallenges({ removedChallengeIds });
+  };
+
+  handleResetModalClose = (): void => {
+    this.setState({ showResetModal: false });
   };
 
   render(): ReactNode {
@@ -111,10 +136,14 @@ export class Block extends Component<BlockProps> {
       blockLabel,
       completedChallengeIds,
       challenges,
-      isExpanded,
+      isExpanded: isExpandedProp,
       superBlock,
-      t
+      t,
+      accordion = false,
+      expandAll = false
     } = this.props;
+
+    const isExpanded = expandAll || isExpandedProp;
 
     let completedCount = 0;
     let stepNumber = 0;
@@ -179,12 +208,8 @@ export class Block extends Component<BlockProps> {
      * Example: https://www.freecodecamp.org/learn/javascript-algorithms-and-data-structures/#basic-javascript
      */
     const LegacyChallengeListBlock = (
-      <ScrollableAnchor id={block}>
-        <div
-          className={`block ${isExpanded ? 'open' : ''}`}
-          onMouseOver={this.handleBlockHover}
-          onFocus={this.handleBlockHover}
-        >
+      <Element name={block}>
+        <div className={`block ${isExpanded ? 'open' : ''}`}>
           <div className='block-header'>
             <h3 className='big-block-title'>{blockTitle}</h3>
             {blockLabel && <BlockLabel blockLabel={blockLabel} />}
@@ -199,7 +224,6 @@ export class Block extends Component<BlockProps> {
               </div>
             )}
           </div>
-          <BlockIntros intros={blockIntroArr} />
           <button
             aria-expanded={isExpanded}
             className='map-title'
@@ -224,9 +248,14 @@ export class Block extends Component<BlockProps> {
               </span>
             </div>
           </button>
-          {isExpanded && <ChallengesList challenges={extendedChallenges} />}
+          {isExpanded && (
+            <ChallengesList
+              challenges={extendedChallenges}
+              onChallengeClick={this.handleChallengeClick}
+            />
+          )}
         </div>
-      </ScrollableAnchor>
+      </Element>
     );
 
     /**
@@ -235,12 +264,8 @@ export class Block extends Component<BlockProps> {
      * Example: https://www.freecodecamp.org/learn/javascript-algorithms-and-data-structures/#javascript-algorithms-and-data-structures-projects
      */
     const ProjectListBlock = (
-      <ScrollableAnchor id={block}>
-        <div
-          className='block'
-          onMouseOver={this.handleBlockHover}
-          onFocus={this.handleBlockHover}
-        >
+      <Element name={block}>
+        <div className='block'>
           <div className='block-header'>
             <h3 className='big-block-title'>{blockTitle}</h3>
             {blockLabel && <BlockLabel blockLabel={blockLabel} />}
@@ -255,10 +280,12 @@ export class Block extends Component<BlockProps> {
               </div>
             )}
           </div>
-          <BlockIntros intros={blockIntroArr} />
-          <ChallengesList challenges={extendedChallenges} />
+          <ChallengesList
+            challenges={extendedChallenges}
+            onChallengeClick={this.handleChallengeClick}
+          />
         </div>
-      </ScrollableAnchor>
+      </Element>
     );
 
     /**
@@ -267,58 +294,7 @@ export class Block extends Component<BlockProps> {
      * Example: https://www.freecodecamp.org/learn/javascript-algorithms-and-data-structures-v8/#learn-basic-javascript-by-building-a-role-playing-game
      */
     const LegacyChallengeGridBlock = (
-      <ScrollableAnchor id={block}>
-        <div
-          className={`block block-grid ${isExpanded ? 'open' : ''}`}
-          onMouseOver={this.handleBlockHover}
-          onFocus={this.handleBlockHover}
-        >
-          <BlockHeader
-            blockDashed={block}
-            blockTitle={blockTitle}
-            blockLabel={blockLabel}
-            completedCount={completedCount}
-            courseCompletionStatus={courseCompletionStatus()}
-            handleClick={this.handleBlockClick}
-            isCompleted={isBlockCompleted}
-            isExpanded={isExpanded}
-            percentageCompleted={percentageCompleted}
-          />
-
-          {isExpanded && (
-            <>
-              {!isAudited && (
-                <div className='tags-wrapper'>
-                  <Link
-                    className='cert-tag'
-                    to={t('links:help-translate-link-url')}
-                  >
-                    {t('misc.translation-pending')}
-                  </Link>
-                </div>
-              )}
-
-              <div id={`${block}-panel`}>
-                <BlockIntros intros={blockIntroArr} />
-                <GridMapChallenges
-                  challenges={extendedChallenges}
-                  isProjectBlock={isProjectBlock}
-                  blockTitle={blockTitle}
-                />
-              </div>
-            </>
-          )}
-        </div>
-      </ScrollableAnchor>
-    );
-
-    /**
-     * TaskGridBlock displays tasks in a grid and dialogues separately.
-     * This layout is used for task-based blocks.
-     * Example: https://www.freecodecamp.org/learn/a2-english-for-developers/#learn-greetings-in-your-first-day-at-the-office
-     */
-    const TaskGridBlock = (
-      <ScrollableAnchor id={block}>
+      <Element name={block}>
         <div className={`block block-grid ${isExpanded ? 'open' : ''}`}>
           <BlockHeader
             blockDashed={block}
@@ -330,6 +306,10 @@ export class Block extends Component<BlockProps> {
             isCompleted={isBlockCompleted}
             isExpanded={isExpanded}
             percentageCompleted={percentageCompleted}
+            accordion={accordion}
+            blockIntroArr={!accordion ? blockIntroArr : undefined}
+            isResetDisabled={completedCount === 0}
+            onResetClick={this.handleResetClick}
           />
 
           {isExpanded && (
@@ -346,16 +326,69 @@ export class Block extends Component<BlockProps> {
               )}
 
               <div id={`${block}-panel`}>
-                <BlockIntros intros={blockIntroArr} />
-                <ChallengesWithDialogues
+                <GridMapChallenges
+                  jumpLink={!accordion}
                   challenges={extendedChallenges}
+                  isProjectBlock={isProjectBlock}
                   blockTitle={blockTitle}
+                  onChallengeClick={this.handleChallengeClick}
                 />
               </div>
             </>
           )}
         </div>
-      </ScrollableAnchor>
+      </Element>
+    );
+
+    /**
+     * TaskGridBlock displays tasks in a grid and dialogues separately.
+     * This layout is used for task-based blocks.
+     * Example: https://www.freecodecamp.org/learn/a2-english-for-developers/#learn-greetings-in-your-first-day-at-the-office
+     */
+    const TaskGridBlock = (
+      <Element name={block}>
+        <div className={`block block-grid ${isExpanded ? 'open' : ''}`}>
+          <BlockHeader
+            blockDashed={block}
+            blockTitle={blockTitle}
+            blockLabel={blockLabel}
+            completedCount={completedCount}
+            courseCompletionStatus={courseCompletionStatus()}
+            handleClick={this.handleBlockClick}
+            isCompleted={isBlockCompleted}
+            isExpanded={isExpanded}
+            percentageCompleted={percentageCompleted}
+            accordion={accordion}
+            blockIntroArr={!accordion ? blockIntroArr : undefined}
+            isResetDisabled={completedCount === 0}
+            onResetClick={this.handleResetClick}
+          />
+
+          {isExpanded && (
+            <>
+              {!isAudited && (
+                <div className='tags-wrapper'>
+                  <Link
+                    className='cert-tag'
+                    to={t('links:help-translate-link-url')}
+                  >
+                    {t('misc.translation-pending')}
+                  </Link>
+                </div>
+              )}
+
+              <div id={`${block}-panel`}>
+                <ChallengesWithDialogues
+                  challenges={extendedChallenges}
+                  blockTitle={blockTitle}
+                  jumpLink={!accordion}
+                  onChallengeClick={this.handleChallengeClick}
+                />
+              </div>
+            </>
+          )}
+        </div>
+      </Element>
     );
 
     /**
@@ -364,12 +397,8 @@ export class Block extends Component<BlockProps> {
      * Example: https://www.freecodecamp.org/learn/2022/responsive-web-design/#build-a-survey-form-project
      */
     const LegacyLinkBlock = (
-      <ScrollableAnchor id={block}>
-        <div
-          className='block block-grid grid-project-block'
-          onMouseOver={this.handleBlockHover}
-          onFocus={this.handleBlockHover}
-        >
+      <Element name={block}>
+        <div className='block block-grid grid-project-block'>
           <div className='tags-wrapper'>
             <span className='cert-tag' aria-hidden='true'>
               {t('misc.certification-project')}
@@ -391,9 +420,7 @@ export class Block extends Component<BlockProps> {
             <h3 className='block-grid-title'>
               <Link
                 className='block-header'
-                onClick={() => {
-                  this.handleBlockClick();
-                }}
+                onClick={this.handleChallengeClick}
                 to={link}
               >
                 <CheckMark isCompleted={isBlockCompleted} />
@@ -406,23 +433,20 @@ export class Block extends Component<BlockProps> {
               </Link>
             </h3>
           </div>
-          <BlockIntros intros={blockIntroArr} />
         </div>
-      </ScrollableAnchor>
+      </Element>
     );
 
     /**
      * AccordionBlock is used as the block layout in new accordion style superblocks.
      */
-    const AccordionBlock = (
+    const AccordionBlock = accordion ? (
       <>
-        <ScrollableAnchor id={block}>
+        <Element name={block}>
           <span className='hide-scrollable-anchor'></span>
-        </ScrollableAnchor>
+        </Element>
         <div
-          className={`block block-grid challenge-grid-block ${isExpanded ? 'open' : ''}`}
-          onMouseOver={this.handleBlockHover}
-          onFocus={this.handleBlockHover}
+          className={`block block-grid block-grid-no-border challenge-grid-block ${isExpanded ? 'open' : ''}`}
         >
           <BlockHeader
             blockDashed={block}
@@ -434,7 +458,9 @@ export class Block extends Component<BlockProps> {
             isCompleted={isBlockCompleted}
             isExpanded={isExpanded}
             percentageCompleted={percentageCompleted}
-            blockIntroArr={blockIntroArr}
+            accordion={accordion}
+            isResetDisabled={completedCount === 0}
+            onResetClick={this.handleResetClick}
           />
 
           {isExpanded && (
@@ -458,9 +484,73 @@ export class Block extends Component<BlockProps> {
                     challenges={extendedChallenges}
                     blockTitle={blockTitle}
                     isProjectBlock={isProjectBlock}
+                    jumpLink={false}
+                    onChallengeClick={this.handleChallengeClick}
                   />
                 ) : (
-                  <ChallengesList challenges={extendedChallenges} />
+                  <ChallengesList
+                    challenges={extendedChallenges}
+                    onChallengeClick={this.handleChallengeClick}
+                  />
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+      </>
+    ) : (
+      <>
+        <Element name={block}>
+          <span className='hide-scrollable-anchor'></span>
+        </Element>
+        <div
+          className={`block block-grid challenge-grid-block ${isExpanded ? 'open' : ''}`}
+        >
+          <BlockHeader
+            blockDashed={block}
+            blockTitle={blockTitle}
+            blockLabel={blockLabel}
+            completedCount={completedCount}
+            courseCompletionStatus={courseCompletionStatus()}
+            handleClick={this.handleBlockClick}
+            isCompleted={isBlockCompleted}
+            isExpanded={isExpanded}
+            percentageCompleted={percentageCompleted}
+            accordion={accordion}
+            blockIntroArr={blockIntroArr}
+            isResetDisabled={completedCount === 0}
+            onResetClick={this.handleResetClick}
+          />
+
+          {isExpanded && (
+            <div className='accordion-block-expanded'>
+              {!isAudited && (
+                <div className='tags-wrapper'>
+                  <Link
+                    className='cert-tag'
+                    to={t('links:help-translate-link-url')}
+                  >
+                    {t('misc.translation-pending')}
+                  </Link>
+                </div>
+              )}
+              <div
+                id={`${block}-panel`}
+                className={isGridBlock ? 'challenge-grid-block-panel' : ''}
+              >
+                {isGridBlock ? (
+                  <GridMapChallenges
+                    jumpLink={true}
+                    challenges={extendedChallenges}
+                    blockTitle={blockTitle}
+                    isProjectBlock={isProjectBlock}
+                    onChallengeClick={this.handleChallengeClick}
+                  />
+                ) : (
+                  <ChallengesList
+                    challenges={extendedChallenges}
+                    onChallengeClick={this.handleChallengeClick}
+                  />
                 )}
               </div>
             </div>
@@ -469,10 +559,34 @@ export class Block extends Component<BlockProps> {
       </>
     );
 
+    const LinkBlock = (
+      <>
+        <Element name={block}>
+          <span className='hide-scrollable-anchor'></span>
+        </Element>
+        <BlockHeader
+          blockDashed={block}
+          blockTitle={blockTitle}
+          blockLabel={blockLabel}
+          completedCount={completedCount}
+          courseCompletionStatus={courseCompletionStatus()}
+          handleClick={this.handleBlockClick}
+          onLinkClick={this.handleChallengeClick}
+          isCompleted={isBlockCompleted}
+          isExpanded={isExpanded}
+          percentageCompleted={percentageCompleted}
+          accordion={accordion}
+          blockUrl={challenges?.[0]?.fields?.slug ?? ''}
+          isResetDisabled={completedCount === 0}
+          onResetClick={this.handleResetClick}
+        />
+      </>
+    );
+
     const layoutToComponent = {
       [BlockLayouts.ChallengeGrid]: AccordionBlock,
       [BlockLayouts.ChallengeList]: AccordionBlock,
-      [BlockLayouts.Link]: AccordionBlock,
+      [BlockLayouts.Link]: accordion ? LinkBlock : AccordionBlock,
       [BlockLayouts.ProjectList]: ProjectListBlock,
       [BlockLayouts.LegacyLink]: LegacyLinkBlock,
       [BlockLayouts.LegacyChallengeList]: LegacyChallengeListBlock,
@@ -487,6 +601,14 @@ export class Block extends Component<BlockProps> {
           {!chapterBasedSuperBlocks.includes(superBlock) && (
             <Spacer size='xs' />
           )}
+          <ResetProgressModal
+            blockTitle={blockTitle}
+            blockDashedName={block}
+            superBlock={superBlock}
+            show={this.state.showResetModal}
+            onHide={this.handleResetModalClose}
+            onResetComplete={this.handleResetConfirm}
+          />
         </>
       )
     );

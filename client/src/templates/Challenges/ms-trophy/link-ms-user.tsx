@@ -13,7 +13,7 @@ import {
   Spacer
 } from '@freecodecamp/ui';
 
-import { isMicrosoftTranscriptLink } from '../../../../../shared-dist/utils/validate';
+import { isMicrosoftTranscriptLink } from '@freecodecamp/shared/utils/validate';
 import {
   linkMsUsername,
   unlinkMsUsername,
@@ -100,7 +100,7 @@ function LinkMsUser({
         block={true}
         variant='primary'
         disabled={isProcessing}
-        onClick={unlinkMsUsername}
+        onClick={() => unlinkMsUsername()}
       >
         {t('buttons.unlink-account')}
       </Button>

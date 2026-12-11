@@ -7,6 +7,8 @@
           "dashedName": "javascript-variables-and-strings",
           "blocks": [
             "lecture-introduction-to-javascript",
+            "lecture-introduction-to-strings",
+            "lecture-understanding-code-clarity",
             "workshop-greeting-bot",
             "lab-javascript-trivia-bot",
             "lab-sentence-maker",
@@ -17,8 +19,11 @@
             "workshop-teacher-chatbot",
             "lecture-working-with-string-character-methods",
             "lecture-working-with-string-search-and-slice-methods",
+            "workshop-string-inspector",
             "lecture-working-with-string-formatting-methods",
+            "workshop-string-formatter",
             "lecture-working-with-string-modification-methods",
+            "workshop-string-transformer",
             "review-javascript-strings",
             "quiz-javascript-strings"
           ]
@@ -27,8 +32,11 @@
           "dashedName": "javascript-booleans-and-numbers",
           "blocks": [
             "lecture-working-with-numbers-and-arithmetic-operators",
+            "lab-debug-type-coercion-errors",
             "lecture-working-with-operator-behavior",
+            "lab-debug-increment-and-decrement-operator-errors",
             "lecture-working-with-comparison-and-boolean-operators",
+            "workshop-logic-checker-app",
             "lecture-working-with-unary-and-bitwise-operators",
             "lecture-working-with-conditional-logic-and-math-methods",
             "workshop-mathbot",
@@ -65,7 +73,6 @@
             "workshop-shopping-list",
             "lab-lunch-picker-program",
             "lab-golf-score-translator",
-            "lab-reverse-a-string",
             "lecture-working-with-common-array-methods",
             "review-javascript-arrays",
             "quiz-javascript-arrays"
@@ -75,11 +82,14 @@
           "dashedName": "javascript-objects",
           "blocks": [
             "lecture-introduction-to-javascript-objects-and-their-properties",
+            "workshop-wildlife-tracker",
+            "lab-cargo-manifest-validator",
             "lecture-working-with-json",
             "lecture-working-with-optional-chaining-and-object-destructuring",
             "workshop-recipe-tracker",
             "lab-quiz-game",
             "lab-record-collection",
+            "workshop-artifact-provenance-auditor",
             "review-javascript-objects",
             "quiz-javascript-objects"
           ]
@@ -88,13 +98,24 @@
           "dashedName": "javascript-loops",
           "blocks": [
             "lecture-working-with-loops",
+            "workshop-word-counter",
+            "lab-factorial-calculator",
+            "lab-repeat-a-string",
             "workshop-sentence-analyzer",
             "lab-longest-word-in-a-string",
-            "lab-factorial-calculator",
             "lab-mutations",
-            "lab-chunky-monkey",
+            "lab-missing-letter-detector",
             "lab-profile-lookup",
-            "lab-repeat-a-string",
+            "lab-data-sanitizer-sweep",
+            "workshop-space-mission-roster",
+            "lab-chunky-monkey",
+            "lab-device-loan-ledger",
+            "workshop-heritage-library-catalog",
+            "lab-smart-pantry-restocker",
+            "workshop-festival-crowd-flow-simulator",
+            "lab-traffic-light-sequencer",
+            "workshop-campus-directory-normalizer",
+            "lab-proofreading-tool",
             "review-javascript-loops",
             "quiz-javascript-loops"
           ]
@@ -105,19 +126,27 @@
             "lecture-working-with-types-and-objects",
             "lecture-working-with-arrays-variables-and-naming-practices",
             "lecture-working-with-code-quality-and-execution-concepts",
+            "lab-reverse-a-string",
             "lab-largest-number-finder",
             "lab-first-element-finder",
             "lab-slice-and-splice",
             "lab-pyramid-generator",
             "lab-gradebook-app",
+            "lab-story-fragment-restoration",
             "lecture-the-var-keyword-and-hoisting",
+            "lab-title-case-converter",
             "lab-falsy-remover",
             "lab-inventory-management-program",
             "lecture-understanding-modules-imports-and-exports",
+            "lecture-working-with-the-arguments-object-and-rest-parameters",
+            "lab-unique-sorted-union",
             "lab-password-generator",
             "lab-sum-all-numbers-algorithm",
+            "lab-dna-pair-generator",
             "lab-html-entitiy-converter",
-            "lab-optional-arguments-sum-function",
+            "lab-odd-fibonacci-sum-calculator",
+            "lab-element-skipper",
+            "lab-playlist-remix-engine",
             "review-javascript-fundamentals",
             "quiz-javascript-fundamentals"
           ]
@@ -130,6 +159,11 @@
             "lab-book-organizer",
             "lab-sorted-index-finder",
             "lab-symmetric-difference",
+            "lab-value-remover-function",
+            "lab-matching-object-filter",
+            "lab-range-based-lcm-calculator",
+            "lab-deep-flattening-tool",
+            "lab-all-true-property-validator",
             "review-javascript-higher-order-functions",
             "quiz-javascript-higher-order-functions"
           ]
@@ -139,6 +173,7 @@
           "blocks": [
             "lecture-working-with-the-dom-click-events-and-web-apis",
             "workshop-storytelling-app",
+            "workshop-emoji-reactor",
             "lab-favorite-icon-toggler",
             "lecture-understanding-the-event-object-and-event-delegation",
             "workshop-music-instrument-filter",
@@ -165,6 +200,8 @@
           "dashedName": "debugging-javascript",
           "blocks": [
             "lecture-debugging-techniques",
+            "workshop-library-search",
+            "workshop-debugging-registration-form",
             "lab-random-background-color-changer",
             "review-debugging-javascript",
             "quiz-debugging-javascript"
@@ -177,11 +214,15 @@
             "workshop-spam-filter",
             "lab-palindrome-checker",
             "lab-regex-sandbox",
+            "lab-spinal-case-converter",
+            "lab-pig-latin",
+            "lab-smart-word-replacement",
             "review-javascript-regular-expressions",
             "quiz-javascript-regular-expressions"
           ]
         },
         {
+          "moduleType": "cert-project",
           "dashedName": "lab-markdown-to-html-converter",
           "blocks": ["lab-markdown-to-html-converter"]
         },
@@ -189,7 +230,7 @@
           "dashedName": "form-validation",
           "blocks": [
             "lecture-understanding-form-validation",
-            "workshop-calorie-counter",
+            "workshop-envelope-budget-app",
             "lab-customer-complaint-form",
             "review-form-validation-with-javascript",
             "quiz-form-validation-with-javascript"
@@ -214,6 +255,7 @@
           ]
         },
         {
+          "moduleType": "cert-project",
           "dashedName": "lab-drum-machine",
           "blocks": ["lab-drum-machine"]
         },
@@ -222,12 +264,12 @@
           "blocks": [
             "lecture-working-with-maps-and-sets",
             "workshop-plant-nursery-catalog",
-            "lab-voting-system",
             "review-javascript-maps-and-sets",
             "quiz-javascript-maps-and-sets"
           ]
         },
         {
+          "moduleType": "cert-project",
           "dashedName": "lab-voting-system",
           "blocks": ["lab-voting-system"]
         },
@@ -252,6 +294,7 @@
           ]
         },
         {
+          "moduleType": "cert-project",
           "dashedName": "lab-bank-account-manager",
           "blocks": ["lab-bank-account-manager"]
         },
@@ -259,6 +302,9 @@
           "dashedName": "recursion",
           "blocks": [
             "lecture-understanding-recursion-and-the-call-stack",
+            "workshop-countup",
+            "lab-countdown",
+            "lab-range-of-numbers",
             "workshop-decimal-to-binary-converter",
             "lab-permutation-generator",
             "review-recursion",
@@ -266,10 +312,60 @@
           ]
         },
         {
+          "dashedName": "data-structures",
+          "blocks": [
+            "lecture-working-with-common-data-structures-js",
+            "workshop-linked-list-js",
+            "lab-linked-list-operations",
+            "lab-implement-a-stack",
+            "lab-implement-a-queue",
+            "review-data-structures-js",
+            "quiz-data-structures-js"
+          ]
+        },
+        {
+          "dashedName": "algorithms",
+          "blocks": [
+            "lecture-introduction-to-common-searching-and-sorting-algorithms",
+            "workshop-binary-search-js",
+            "workshop-merge-sort-js",
+            "lab-bubble-sort-algorithm",
+            "lab-selection-sort-js",
+            "lab-insertion-sort",
+            "lab-quicksort-js",
+            "review-searching-and-sorting-algorithms-js",
+            "quiz-searching-and-sorting-algorithms-js"
+          ]
+        },
+        {
+          "dashedName": "graphs-and-trees",
+          "blocks": [
+            "lecture-understanding-graphs-and-trees-js",
+            "workshop-shortest-path-algorithm-js",
+            "lab-adjacency-list-to-matrix-converter-js",
+            "workshop-breadth-first-search-js",
+            "lab-depth-first-search-js",
+            "lab-n-queens-problem-js",
+            "review-graphs-and-trees-js",
+            "quiz-graph-and-trees-js"
+          ]
+        },
+        {
+          "dashedName": "dynamic-programming",
+          "blocks": [
+            "lecture-understanding-dynamic-programming-js",
+            "lab-nth-fibonacci-number-js",
+            "lab-prime-number-sum-calculator",
+            "review-dynamic-programming-js",
+            "quiz-dynamic-programming-js"
+          ]
+        },
+        {
           "dashedName": "functional-programming",
           "blocks": [
             "lecture-understanding-functional-programming",
             "workshop-recipe-ingredient-converter",
+            "lab-optional-arguments-sum-function",
             "lab-sorting-visualizer",
             "review-javascript-functional-programming",
             "quiz-javascript-functional-programming"
@@ -286,6 +382,7 @@
           ]
         },
         {
+          "moduleType": "cert-project",
           "dashedName": "lab-weather-app",
           "blocks": ["lab-weather-app"]
         },
@@ -293,10 +390,15 @@
           "moduleType": "review",
           "dashedName": "review-javascript",
           "blocks": ["review-javascript"]
-        },
+        }
+      ]
+    },
+    {
+      "chapterType": "exam",
+      "dashedName": "javascript-certification-exam",
+      "modules": [
         {
           "dashedName": "javascript-certification-exam",
-          "comingSoon": true,
           "blocks": ["exam-javascript-certification"]
         }
       ]

@@ -8,7 +8,7 @@
 import { loadPyodide, type PyodideInterface } from 'pyodide/pyodide.js';
 import pkg from 'pyodide/package.json';
 import type { PyProxy, PythonError } from 'pyodide/ffi';
-import * as helpers from '@freecodecamp/curriculum-helpers';
+import { formatException } from '@freecodecamp/curriculum-helpers';
 
 const ctx: Worker & typeof globalThis = self as unknown as Worker &
   typeof globalThis;
@@ -58,14 +58,10 @@ async function setupPyodide() {
   // pyodide modifies self while loading.
   Object.freeze(self);
 
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-member-access
-  pyodide.FS.writeFile(
-    '/home/pyodide/ast_helpers.py',
-    helpers.python.astHelpers,
-    {
-      encoding: 'utf8'
-    }
-  );
+  // oxlint-disable-next-line typescript/no-unsafe-call, typescript/no-unsafe-member-access
+  pyodide.FS.writeFile('/home/pyodide/format_exception.py', formatException, {
+    encoding: 'utf8'
+  });
 
   ignoreRunMessages = true;
   postMessage({ type: 'stopped' });
@@ -80,7 +76,7 @@ void setupPyodide();
 
 function initRunPython() {
   if (!pyodide) throw new Error('pyodide not loaded');
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-call
+  // oxlint-disable-next-line typescript/no-unsafe-call
   const str = pyodide.globals.get('str') as (x: unknown) => string;
 
   function print(...args: unknown[]) {
@@ -121,11 +117,11 @@ function initRunPython() {
     __interruptExecution
   });
   // Create fresh globals each time user code is run.
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-call
+  // oxlint-disable-next-line typescript/no-unsafe-call
   const globals = pyodide.globals.get('dict')() as PyProxy;
   // Some tests rely on __name__ being set to __main__ and we new dicts do not
   // have this set by default.
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-call
+  // oxlint-disable-next-line typescript/no-unsafe-call
   globals.set('__name__', '__main__');
 
   // The runPython helper is a shortcut for running python code with our
@@ -170,15 +166,15 @@ function initRunPython() {
   `);
   runPython(`
 def print_exception():
-    from ast_helpers import format_exception
+    from format_exception import format_exception
     formatted = format_exception(exception=sys.last_value, traceback=sys.last_traceback, filename="<exec>", new_filename="main.py")
     print(formatted)
 `);
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-call
+  // oxlint-disable-next-line typescript/no-unsafe-call
   const printException = globals.get('print_exception') as PyProxy &
     (() => string);
 
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-call
+  // oxlint-disable-next-line typescript/no-unsafe-call
   const getResetId = globals.get('__get_reset_id') as PyProxy & (() => string);
   return { runPython, getResetId, globals, printException };
 }

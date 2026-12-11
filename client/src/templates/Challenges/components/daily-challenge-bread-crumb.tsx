@@ -5,7 +5,7 @@ import { Link } from '../../../components/helpers/index';
 
 import './challenge-title.css';
 import {
-  isValidDateString,
+  isValidDateOrMonthDayString,
   formatDisplayDate
 } from '../../../components/daily-coding-challenge/helpers';
 
@@ -16,14 +16,15 @@ function DailyChallengeBreadCrumb({
 }): JSX.Element | null {
   const { t } = useTranslation();
 
-  return dailyChallengeParam && isValidDateString(dailyChallengeParam) ? (
+  return dailyChallengeParam &&
+    isValidDateOrMonthDayString(dailyChallengeParam) ? (
     <nav
       className='challenge-title-breadcrumbs'
       aria-label={t('aria.breadcrumb-nav')}
     >
       <ol data-playwright-test-label='breadcrumb-desktop'>
         <li className='breadcrumb-left'>
-          <Link to={`/learn`}>
+          <Link to={`/learn/daily-coding-challenge/archive`}>
             <span>{i18next.t(`intro:daily-coding-challenge.title`)}</span>
           </Link>
         </li>

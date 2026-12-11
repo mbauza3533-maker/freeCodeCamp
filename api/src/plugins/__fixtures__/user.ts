@@ -7,7 +7,6 @@ const fccUuidRe = /^fcc-[a-f0-9]{8}-([a-f0-9]{4}-){3}[a-f0-9]{12}$/;
 const unsubscribeIdRe = new RegExp(`^[${nanoidCharSet}]{21}$`);
 const mongodbIdRe = /^[a-f0-9]{24}$/;
 
-// eslint-disable-next-line jsdoc/require-jsdoc
 export const newUser = (email: string) => ({
   about: '',
   acceptedPrivacyTerms: false,
@@ -21,10 +20,11 @@ export const newUser = (email: string) => ({
   emailAuthLinkTTL: null,
   emailVerified: true,
   emailVerifyTTL: null,
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
+  experience: [],
+  // oxlint-disable-next-line typescript/no-unsafe-assignment
   externalId: expect.stringMatching(uuidRe),
   githubProfile: null,
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
+  // oxlint-disable-next-line typescript/no-unsafe-assignment
   id: expect.stringMatching(mongodbIdRe),
   is2018DataVisCert: false,
   is2018FullStackCert: false,
@@ -48,19 +48,28 @@ export const newUser = (email: string) => ({
   isJsAlgoDataStructCert: false,
   isJsAlgoDataStructCertV8: false,
   isMachineLearningPyCertV7: false,
+  isPythonCertV9: false,
   isQaCertV7: false,
   isRelationalDatabaseCertV8: false,
+  isRelationalDatabaseCertV9: false,
   isCollegeAlgebraPyCertV8: false,
   isRespWebDesignCert: false,
   isRespWebDesignCertV9: false,
   isSciCompPyCertV7: false,
+  isFrontEndLibsCertV9: false,
+  isBackEndDevApisCertV9: false,
+  isFullStackDeveloperCertV9: false,
+  isB1EnglishCert: false,
+  isA2SpanishCert: false,
+  isA2ChineseCert: false,
+  isA1ChineseCert: false,
   keyboardShortcuts: false,
   linkedin: null,
   location: '',
   name: '',
   needsModeration: false,
   newEmail: null,
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
+  // oxlint-disable-next-line typescript/no-unsafe-assignment
   unsubscribeId: expect.stringMatching(unsubscribeIdRe),
   partiallyCompletedChallenges: [],
   password: null,
@@ -71,6 +80,7 @@ export const newUser = (email: string) => ({
     showAbout: false,
     showCerts: false,
     showDonation: false,
+    showExperience: false,
     showHeatMap: false,
     showLocation: false,
     showName: false,
@@ -82,14 +92,15 @@ export const newUser = (email: string) => ({
   rand: null, // TODO(Post-MVP): delete from schema (it's not used or required).
   savedChallenges: [],
   sendQuincyEmail: null,
+  socrates: null,
   theme: 'default',
   timezone: null,
   twitter: null,
   bluesky: null,
   updateCount: 0, // see extendClient in prisma.ts
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
+  // oxlint-disable-next-line typescript/no-unsafe-assignment
   username: expect.stringMatching(fccUuidRe),
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
+  // oxlint-disable-next-line typescript/no-unsafe-assignment
   usernameDisplay: expect.stringMatching(fccUuidRe),
   verificationToken: null,
   website: null,

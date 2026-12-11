@@ -3,7 +3,7 @@ import { of } from 'rxjs';
 import { filter, ignoreElements, map, switchMap, tap } from 'rxjs/operators';
 import store from 'store';
 
-import { isPoly, setContent } from '../../../../../shared-dist/utils/polyvinyl';
+import { isPoly, setContent } from '@freecodecamp/shared/utils/polyvinyl';
 import { createFlashMessage } from '../../../components/Flash/redux';
 import { FlashMessages } from '../../../components/Flash/redux/flash-messages';
 import { savedChallengesSelector } from '../../../redux/selectors';
@@ -11,7 +11,7 @@ import { actionTypes as appTypes } from '../../../redux/action-types';
 import {
   getIsDailyCodingChallenge,
   getDailyCodingChallengeLanguage
-} from '../../../../../shared-dist/config/challenge-types';
+} from '@freecodecamp/shared/config/challenge-types';
 import { actionTypes } from './action-types';
 import { noStoredCodeFound, updateFile } from './actions';
 import { challengeFilesSelector, challengeMetaSelector } from './selectors';
@@ -32,10 +32,9 @@ function getCode(id) {
 
 function getLegacyCode(legacy) {
   const key = legacy + legacyPostfix;
-  let code = null;
   const maybeCode = store.get(key);
   if (maybeCode) {
-    code = '' + maybeCode;
+    const code = '' + maybeCode;
     store.remove(key);
     return code;
   }
@@ -171,12 +170,12 @@ function loadCodeEpic(action$, state$) {
         return of(noStoredCodeFound());
       } else if (codeFound && isFilesAllPoly(codeFound)) {
         finalFiles = challengeFiles.reduce((challengeFiles, challengeFile) => {
-          let foundChallengeFile = {};
+          let foundChallengeFile;
           // TODO: after sufficient time, say 6 months from this commit, we can
           // assume that the majority of users have revisited any pages with old
           // stored code. At this point we can remove everything related to
           // indexjsCode.
-          let indexjsCode = null;
+          let indexjsCode;
           if (Array.isArray(codeFound)) {
             foundChallengeFile = codeFound.find(
               x => x.fileKey === challengeFile.fileKey

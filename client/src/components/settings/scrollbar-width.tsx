@@ -31,7 +31,7 @@ export default function ScrollbarWidthSettings(): JSX.Element {
     store.set('monacoScrollbarWidth', newScrollbarWidth);
   }
 
-  /* eslint-disable jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions */
+  /* oxlint-disable jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions */
 
   return (
     <>
@@ -39,7 +39,7 @@ export default function ScrollbarWidthSettings(): JSX.Element {
         {t('settings.scrollbar-width')}:
         <span
           className='scrollbar-width-preview'
-          style={{ width: `${scrollbarWidth}px` } as React.CSSProperties}
+          style={{ width: `${scrollbarWidth}px` }}
         />
       </label>
       <div className='scrollbar-width-container'>

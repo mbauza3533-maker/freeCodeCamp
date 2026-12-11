@@ -1,8 +1,8 @@
 ---
 id: 5f3ef6e087d56ed3ffdc36be
-title: Step 61
+title: Step 57
 challengeType: 0
-dashedName: step-61
+dashedName: step-57
 ---
 
 # --description--
@@ -14,7 +14,7 @@ Now apply the `established` class to the `Est. 2020` text.
 You should set the `class` of the `p` element to `established`.
 
 ```js
-assert.match(code,/<p class=('|")established\1>/i);
+assert.exists(document.querySelector('p.established'));
 ```
 
 Your `established` class should be on the element with the text `Est. 2020`.
@@ -43,13 +43,13 @@ assert.equal(establishedFont, "italic");
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Cafe Menu</title>
-    <link href="styles.css" rel="stylesheet"/>
+    <link href="styles.css" rel="stylesheet" />
   </head>
   <body>
     <div class="menu">
       <main>
---fcc-editable-region--
         <h1>CAMPER CAFE</h1>
+--fcc-editable-region--
         <p>Est. 2020</p>
 --fcc-editable-region--
         <section>
@@ -129,6 +129,6 @@ h1, h2 {
 
 .price {
   text-align: right;
-  width: 25%
+  width: 25%;
 }
 ```

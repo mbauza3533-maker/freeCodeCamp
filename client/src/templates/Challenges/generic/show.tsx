@@ -3,11 +3,13 @@ import React, { useEffect, useRef, useState } from 'react';
 import Helmet from 'react-helmet';
 import { useTranslation } from 'react-i18next';
 import { connect } from 'react-redux';
-import { Container, Col, Row, Button, Spacer } from '@freecodecamp/ui';
+import { Container, Col, Row, Spacer } from '@freecodecamp/ui';
+import { challengeTypes } from '@freecodecamp/shared/config/challenge-types';
+import { SuperBlocks } from '@freecodecamp/shared/config/curriculum';
 import { isEqual } from 'lodash';
 import store from 'store';
-import { YouTubeEvent } from 'react-youtube';
 import { ObserveKeys } from 'react-hotkeys';
+import { YouTubeEvent } from 'react-youtube';
 
 // Local Utilities
 import PrismFormatted from '../components/prism-formatted';
@@ -15,6 +17,7 @@ import LearnLayout from '../../../components/layouts/learn';
 import { ChallengeNode, ChallengeMeta, Test } from '../../../redux/prop-types';
 import ChallengeDescription from '../components/challenge-description';
 import InteractiveEditor from '../components/interactive-editor';
+import ActionRow from '../classic/action-row';
 import Hotkeys from '../components/hotkeys';
 import ChallengeTitle from '../components/challenge-title';
 import VideoPlayer from '../components/video-player';
@@ -29,12 +32,17 @@ import {
 } from '../redux/actions';
 import { isChallengeCompletedSelector } from '../redux/selectors';
 import { getChallengePaths } from '../utils/challenge-paths';
+import { getChallengeContentLangProps } from '../../../utils/challenge-content-lang';
 import Scene from '../components/scene/scene';
 import MultipleChoiceQuestions from '../components/multiple-choice-questions';
 import ChallengeExplanation from '../components/challenge-explanation';
 import ChallengeTranscript from '../components/challenge-transcript';
 import HelpModal from '../components/help-modal';
+import MobileAppModal from '../components/mobile-app-modal';
 import { SceneSubject } from '../components/scene/scene-subject';
+import GenericChallengeButtons from './challenge-buttons';
+import ContentOutline from './content-outline';
+import { getBlockNameTitle } from '../utils';
 
 // Styles
 import './show.css';
@@ -58,7 +66,6 @@ const mapDispatchToProps = {
 interface ShowQuizProps {
   challengeMounted: (arg0: string) => void;
   data: { challengeNode: ChallengeNode };
-  description: string;
   initTests: (xs: Test[]) => void;
   isChallengeCompleted: boolean;
   openCompletionModal: () => void;
@@ -70,12 +77,38 @@ interface ShowQuizProps {
   updateSolutionFormValues: () => void;
 }
 
-function renderNodule(nodule: ChallengeNode['challenge']['nodules'][number]) {
+function renderNodule(
+  nodule: ChallengeNode['challenge']['nodules'][number],
+  showInteractiveEditor: boolean,
+  superBlock: SuperBlocks
+) {
   switch (nodule.type) {
     case 'paragraph':
-      return <PrismFormatted text={nodule.data} />;
+      return (
+        <Col xs={12} md={10} mdOffset={1} lg={8} lgOffset={2}>
+          <PrismFormatted
+            text={nodule.contents}
+            {...getChallengeContentLangProps(superBlock)}
+          />
+        </Col>
+      );
     case 'interactiveEditor':
-      return <InteractiveEditor files={nodule.data} />;
+      if (showInteractiveEditor) {
+        return (
+          <Col xs={12} md={12} lg={10} lgOffset={1}>
+            <InteractiveEditor files={nodule.files} />
+          </Col>
+        );
+      } else {
+        const { files } = nodule;
+        return (
+          <Col xs={12} md={10} mdOffset={1} lg={8} lgOffset={2}>
+            {files.map((file, index) => (
+              <PrismFormatted key={index} text={file.contentsHtml} />
+            ))}
+          </Col>
+        );
+      }
     default:
       return null;
   }
@@ -93,10 +126,11 @@ const ShowGeneric = ({
         nodules,
         explanation,
         challengeType,
-        fields: { blockName, tests },
         helpCategory,
+        id,
         instructions,
         questions,
+        tests,
         title,
         transcript,
         translationPending,
@@ -117,9 +151,11 @@ const ShowGeneric = ({
   const { t } = useTranslation();
   const container = useRef<HTMLElement | null>(null);
 
-  const blockNameTitle = `${t(
-    `intro:${superBlock}.blocks.${block}.title`
-  )} - ${title}`;
+  const blockNameTitle = getBlockNameTitle(
+    t(`intro:${superBlock}.blocks.${block}.title`),
+    title,
+    ' - '
+  );
 
   useEffect(() => {
     initTests(tests);
@@ -131,12 +167,15 @@ const ShowGeneric = ({
       title,
       challengeType,
       helpCategory,
+      description,
       ...challengePaths
     });
     challengeMounted(challengeMeta.id);
-    container.current?.focus();
+    // hack to ensure the container is focused after the component mounts
+    // and Gatsby doesn't interfere with the focus.
+    requestAnimationFrame(() => container.current?.focus());
     // This effect should be run once on mount
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps
   }, []);
 
   // video
@@ -144,9 +183,9 @@ const ShowGeneric = ({
 
   const handleVideoIsLoaded = (e: YouTubeEvent) => {
     const playbackRate = Number(store.get('fcc-yt-playback-rate')) || 1;
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
+    // oxlint-disable-next-line typescript/no-unsafe-assignment
     const player = e.target;
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-member-access
+    // oxlint-disable-next-line typescript/no-unsafe-call, typescript/no-unsafe-member-access
     player.setPlaybackRate(playbackRate);
 
     setVideoIsLoaded(true);
@@ -207,6 +246,178 @@ const ShowGeneric = ({
 
   const sceneSubject = new SceneSubject();
 
+  // interactive editor
+  const hasInteractiveEditor = nodules?.some(
+    nodule => nodule.type === 'interactiveEditor'
+  );
+
+  const [showInteractiveEditor, setShowInteractiveEditor] = useState(
+    () => !!store.get('showInteractiveEditor')
+  );
+
+  const toggleInteractiveEditor = () => {
+    store.set('showInteractiveEditor', !showInteractiveEditor);
+    setShowInteractiveEditor(!showInteractiveEditor);
+  };
+
+  const isReviewChallenge = challengeType === challengeTypes.review;
+
+  const [showContentOutline, setShowContentOutline] = useState(false);
+
+  const actionRowProps =
+    isReviewChallenge && hasInteractiveEditor
+      ? {
+          hasContentOutline: true as const,
+          showContentOutline,
+          onToggleContentOutline: () =>
+            setShowContentOutline(current => !current),
+          hasInteractiveEditor: true as const,
+          showInteractiveEditor,
+          toggleInteractiveEditor
+        }
+      : isReviewChallenge
+        ? {
+            hasContentOutline: true as const,
+            showContentOutline,
+            onToggleContentOutline: () =>
+              setShowContentOutline(current => !current)
+          }
+        : hasInteractiveEditor
+          ? {
+              hasInteractiveEditor: true as const,
+              showInteractiveEditor,
+              toggleInteractiveEditor
+            }
+          : null;
+
+  const challengeBody = (
+    <>
+      <Spacer size='m' />
+      <ChallengeTitle
+        isCompleted={isChallengeCompleted}
+        translationPending={translationPending}
+      >
+        {title}
+      </ChallengeTitle>
+
+      <Spacer size='m' />
+
+      {description && (
+        <Col md={8} mdOffset={2} sm={10} smOffset={1} xs={12}>
+          <ChallengeDescription
+            description={description}
+            superBlock={superBlock}
+            block={block}
+            challengeId={id}
+          />
+          <Spacer size='m' />
+        </Col>
+      )}
+
+      {nodules?.map((nodule, i) => {
+        return (
+          <React.Fragment key={i}>
+            {renderNodule(nodule, showInteractiveEditor, superBlock)}
+          </React.Fragment>
+        );
+      })}
+
+      <Col lg={10} lgOffset={1} md={10} mdOffset={1}>
+        {videoId && (
+          <>
+            <VideoPlayer
+              bilibiliIds={bilibiliIds}
+              onVideoLoad={handleVideoIsLoaded}
+              title={title}
+              videoId={videoId}
+              videoIsLoaded={videoIsLoaded}
+              videoLocaleIds={videoLocaleIds}
+            />
+            <Spacer size='m' />
+          </>
+        )}
+      </Col>
+
+      {scene && (
+        <Scene
+          scene={scene}
+          sceneSubject={sceneSubject}
+          superBlock={superBlock}
+        />
+      )}
+
+      <Col md={8} mdOffset={2} sm={10} smOffset={1} xs={12}>
+        {transcript && (
+          <ChallengeTranscript
+            transcript={transcript}
+            superBlock={superBlock}
+          />
+        )}
+
+        {instructions && (
+          <>
+            <ChallengeDescription
+              instructions={instructions}
+              superBlock={superBlock}
+              block={block}
+              challengeId={id}
+            />
+            <Spacer size='m' />
+          </>
+        )}
+
+        {assignments.length > 0 && (
+          <ObserveKeys only={['ctrl', 'cmd', 'enter']}>
+            <Assignments
+              assignments={assignments}
+              allAssignmentsCompleted={allAssignmentsCompleted}
+              handleAssignmentChange={handleAssignmentChange}
+              superBlock={superBlock}
+            />
+          </ObserveKeys>
+        )}
+
+        {questions.length > 0 && (
+          <ObserveKeys only={['ctrl', 'cmd', 'enter']}>
+            <MultipleChoiceQuestions
+              questions={questions}
+              selectedOptions={selectedMcqOptions}
+              handleOptionChange={handleMcqOptionChange}
+              submittedMcqAnswers={submittedMcqAnswers}
+              showFeedback={showFeedback}
+              superBlock={superBlock}
+            />
+          </ObserveKeys>
+        )}
+
+        {explanation ? (
+          <ChallengeExplanation
+            explanation={explanation}
+            superBlock={superBlock}
+          />
+        ) : null}
+
+        {!hasAnsweredMcqCorrectly && (
+          <p className='text-center'>{t('learn.answered-mcq')}</p>
+        )}
+
+        <GenericChallengeButtons
+          hasQuestions={questions.length > 0}
+          onHelp={openHelpModal}
+          onSubmit={handleSubmit}
+        />
+
+        <Spacer size='l' />
+      </Col>
+      <CompletionModal />
+      <HelpModal
+        challengeTitle={title}
+        challengeBlock={block}
+        superBlock={superBlock}
+      />
+    </>
+  );
+
   return (
     <Hotkeys
       executeChallenge={handleSubmit}
@@ -217,115 +428,30 @@ const ShowGeneric = ({
         <Helmet
           title={`${blockNameTitle} | ${t('learn.learn')} | freeCodeCamp.org`}
         />
-        <Container>
-          <Row>
-            <Spacer size='m' />
-            <ChallengeTitle
-              isCompleted={isChallengeCompleted}
-              translationPending={translationPending}
+        <Container
+          className={isReviewChallenge ? 'content-layout-fluid' : undefined}
+          fluid
+        >
+          {actionRowProps && <ActionRow {...actionRowProps} />}
+
+          {isReviewChallenge ? (
+            <ContentOutline
+              description={description}
+              instructions={instructions}
+              nodules={nodules}
+              showInteractiveEditor={showInteractiveEditor}
+              showOutline={showContentOutline}
+              onClose={() => setShowContentOutline(false)}
             >
-              {title}
-            </ChallengeTitle>
-
-            <Spacer size='m' />
-
-            {description && (
-              <Col md={8} mdOffset={2} sm={10} smOffset={1} xs={12}>
-                <ChallengeDescription
-                  description={description}
-                  superBlock={superBlock}
-                />
-                <Spacer size='m' />
-              </Col>
-            )}
-
-            {nodules?.map((nodule, i) => {
-              return (
-                <React.Fragment key={i}>{renderNodule(nodule)}</React.Fragment>
-              );
-            })}
-
-            <Col lg={10} lgOffset={1} md={10} mdOffset={1}>
-              {videoId && (
-                <>
-                  <VideoPlayer
-                    bilibiliIds={bilibiliIds}
-                    onVideoLoad={handleVideoIsLoaded}
-                    title={title}
-                    videoId={videoId}
-                    videoIsLoaded={videoIsLoaded}
-                    videoLocaleIds={videoLocaleIds}
-                  />
-                  <Spacer size='m' />
-                </>
-              )}
-            </Col>
-
-            {scene && <Scene scene={scene} sceneSubject={sceneSubject} />}
-
-            <Col md={8} mdOffset={2} sm={10} smOffset={1} xs={12}>
-              {transcript && <ChallengeTranscript transcript={transcript} />}
-
-              {instructions && (
-                <>
-                  <ChallengeDescription
-                    instructions={instructions}
-                    superBlock={superBlock}
-                  />
-                  <Spacer size='m' />
-                </>
-              )}
-
-              {assignments.length > 0 && (
-                <ObserveKeys only={['ctrl', 'cmd', 'enter']}>
-                  <Assignments
-                    assignments={assignments}
-                    allAssignmentsCompleted={allAssignmentsCompleted}
-                    handleAssignmentChange={handleAssignmentChange}
-                  />
-                </ObserveKeys>
-              )}
-
-              {questions.length > 0 && (
-                <ObserveKeys only={['ctrl', 'cmd', 'enter']}>
-                  <MultipleChoiceQuestions
-                    questions={questions}
-                    selectedOptions={selectedMcqOptions}
-                    handleOptionChange={handleMcqOptionChange}
-                    submittedMcqAnswers={submittedMcqAnswers}
-                    showFeedback={showFeedback}
-                  />
-                </ObserveKeys>
-              )}
-
-              {explanation ? (
-                <ChallengeExplanation explanation={explanation} />
-              ) : null}
-
-              {!hasAnsweredMcqCorrectly && (
-                <p className='text-center'>{t('learn.answered-mcq')}</p>
-              )}
-
-              <Button block={true} variant='primary' onClick={handleSubmit}>
-                {questions.length == 0
-                  ? t('buttons.submit')
-                  : t('buttons.check-answer')}
-              </Button>
-              <Spacer size='xxs' />
-              <Button block={true} variant='primary' onClick={openHelpModal}>
-                {t('buttons.ask-for-help')}
-              </Button>
-
-              <Spacer size='l' />
-            </Col>
-            <CompletionModal />
-            <HelpModal
-              challengeTitle={title}
-              challengeBlock={blockName}
-              superBlock={superBlock}
-            />
-          </Row>
+              <Row>{challengeBody}</Row>
+            </ContentOutline>
+          ) : (
+            <Container>
+              <Row>{challengeBody}</Row>
+            </Container>
+          )}
         </Container>
+        <MobileAppModal superBlock={superBlock} />
       </LearnLayout>
     </Hotkeys>
   );
@@ -350,24 +476,26 @@ export const query = graphql`
         description
         nodules {
           type
-          data
+          contents
+          files {
+            ext
+            name
+            contents
+            contentsHtml
+          }
         }
         explanation
         helpCategory
         instructions
         fields {
-          blockName
           slug
-          tests {
-            text
-            testString
-          }
         }
         questions {
           text
           answers {
             answer
             feedback
+            audioId
           }
           solution
         }
@@ -409,6 +537,10 @@ export const query = graphql`
           }
         }
         superBlock
+        tests {
+          text
+          testString
+        }
         title
         transcript
         translationPending

@@ -3,6 +3,7 @@ id: 6856ddea73ea5fafe4d65cfc
 title: Task 95
 challengeType: 19
 dashedName: task-95
+lang: en-US
 ---
 
 <!-- (Audio) Jake: We could incorporate an interactive quiz during the onboarding process. It could teach users how to recognize and handle potential phishing attempts. -->
@@ -23,9 +24,17 @@ How could Linda praise Jake's idea?
 
 `That's an excellent suggestion.`
 
+### --audio-id--
+
+EN02a86d00
+
 ---
 
 `Are you sure that would work?`
+
+### --audio-id--
+
+EN13416258
 
 ### --feedback--
 
@@ -37,11 +46,11 @@ This sounds doubtful, not supportive.
 
 # --explanation--
 
-`That's an excellent suggestion.` is a polite and positive way to praise someone's idea by showing strong agreement and approval. For example:
+`That's an excellent suggestion` is a polite and positive way to praise someone's idea by showing strong agreement and approval. For example:
 
-- Person 1: `Let's add more visuals to the report.` – The first person suggests that they incorporate more graphics and images to the report to make it more vivid.
+- **Graphic designer:** `Let's add more visuals to the report.` – This person suggests that they incorporate more graphics and images to the report to make it more vivid.
 
-- Person 2: `That's an excellent suggestion.` – This means the person thinks the idea is very good and helpful.
+- **Project manager:** `That's an excellent suggestion.` – This means the person thinks the idea is very good and helpful.
 
 # --scene--
 

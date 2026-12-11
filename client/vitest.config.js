@@ -4,7 +4,8 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   test: {
     setupFiles: 'vitest-setup.js',
-    exclude: 'node_modules',
+    // workaround: vitest-dev/vitest#10867
+    execArgv: ['--no-experimental-webstorage'],
     projects: [
       {
         extends: true,

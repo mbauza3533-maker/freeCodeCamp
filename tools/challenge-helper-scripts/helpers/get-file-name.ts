@@ -1,6 +1,6 @@
 import { readdir } from 'fs/promises';
 import matter from 'gray-matter';
-import { getProjectPath } from './get-project-info';
+import { getProjectPath } from './get-project-info.js';
 
 export const getFileName = async (id: string): Promise<string | null> => {
   const path = getProjectPath();
@@ -9,11 +9,11 @@ export const getFileName = async (id: string): Promise<string | null> => {
     if (!file.endsWith('.md')) {
       continue;
     }
-    let frontMatter = null;
+    let frontMatter;
     try {
       frontMatter = matter.read(`${path}${file}`);
     } catch (_err) {
-      frontMatter = null;
+      continue;
     }
     if (String(frontMatter?.data.id) === id) {
       return file;

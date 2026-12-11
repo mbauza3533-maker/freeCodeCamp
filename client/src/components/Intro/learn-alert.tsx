@@ -1,9 +1,11 @@
 import React from 'react';
-import { Callout, Spacer } from '@freecodecamp/ui';
+import { Spacer } from '@freecodecamp/ui';
 import { useFeature } from '@growthbook/growthbook-react';
 import { useTranslation } from 'react-i18next';
+
 import { Link } from '../helpers';
 import { ProgressBar } from '../Progress/progress-bar';
+import './learn-alert.css';
 
 interface LearnAlertProps {
   onLearnDonationAlertClick: () => void;
@@ -17,9 +19,9 @@ const LearnAlert = ({
   const { t } = useTranslation();
   const seasonalAlertFlag = useFeature('seasonal-alert');
   const progressAlertFlag2024 = useFeature('progress-alert-2024');
-  const createUniversityFlag = useFeature('university-alert');
+  const newCurriculumAB = useFeature('new-curriculum-alert-ab');
   const progressAlertDefault = (text: string, value?: number) => (
-    <Callout variant='info' className='annual-donation-alert'>
+    <div className='learn-alert annual-donation-alert'>
       {value && (
         <>
           <div className='text-center'>
@@ -36,7 +38,7 @@ const LearnAlert = ({
       )}
       <p>{text}</p>
       <Spacer size='m' />
-      <div className={'text-center'}>
+      <p className={'btn-container'}>
         <Link
           className='btn donate-button'
           key='donate'
@@ -46,12 +48,12 @@ const LearnAlert = ({
         >
           {t('buttons.donate')}
         </Link>
-      </div>
-    </Callout>
+      </p>
+    </div>
   );
 
   const seasonalAlertFlagAlert = (
-    <Callout variant='info' className='annual-donation-alert'>
+    <div className='learn-alert annual-donation-alert'>
       <p>
         <b>{t('learn.season-greetings-fcc')}</b>
       </p>
@@ -68,7 +70,7 @@ const LearnAlert = ({
           {t('buttons.donate')}
         </Link>
       </p>
-    </Callout>
+    </div>
   );
 
   const progressAlert2024 = progressAlertDefault(
@@ -76,14 +78,14 @@ const LearnAlert = ({
     Number(progressAlertFlag2024.value)
   );
 
-  const universityAlert = (
-    <Callout variant='info' className='university-alert'>
+  const newCurriculumAlert = (
+    <div className='learn-alert university-alert'>
       <p>
-        <b>{t('learn.building-a-university')}</b>
+        <b>{t('learn.building-a-curriculum')}</b>
       </p>
-      <p>{t('learn.if-help-university')}</p>
+      <p>{t('learn.if-help-curriculum')}</p>
       <Spacer size='m' />
-      <p className={'text-center'}>
+      <p className='btn-container text-center'>
         <Link
           className='btn donate-button'
           key='donate'
@@ -94,11 +96,11 @@ const LearnAlert = ({
           {t('buttons.donate')}
         </Link>
       </p>
-    </Callout>
+    </div>
   );
 
   if (!isDonating) {
-    if (createUniversityFlag.on) return universityAlert;
+    if (newCurriculumAB.on) return newCurriculumAlert;
     if (progressAlertFlag2024.on) return progressAlert2024;
     if (seasonalAlertFlag.on) return seasonalAlertFlagAlert;
   }

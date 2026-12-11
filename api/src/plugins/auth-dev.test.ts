@@ -9,13 +9,20 @@ import {
 import Fastify, { FastifyInstance } from 'fastify';
 
 import { checkCanConnectToDb, defaultUserEmail } from '../../vitest.utils.js';
-import { HOME_LOCATION } from '../utils/env.js';
+import {
+  HOME_LOCATION,
+  GROWTHBOOK_FASTIFY_API_HOST,
+  GROWTHBOOK_FASTIFY_CLIENT_KEY
+} from '../utils/env.js';
 import { devAuth } from '../plugins/auth-dev.js';
 import prismaPlugin from '../db/prisma.js';
 import auth from './auth.js';
 import cookies from './cookies.js';
+import growthBook from './growth-book.js';
 
 import { newUser } from './__fixtures__/user.js';
+
+const requestedUserEmail = 'isolated-e2e-user@example.com';
 
 describe('dev login', () => {
   let fastify: FastifyInstance;
@@ -28,18 +35,23 @@ describe('dev login', () => {
     await fastify.register(devAuth);
     await fastify.register(prismaPlugin);
     await checkCanConnectToDb(fastify.prisma);
+    await fastify.register(growthBook, {
+      apiHost: GROWTHBOOK_FASTIFY_API_HOST,
+      clientKey: GROWTHBOOK_FASTIFY_CLIENT_KEY
+    });
   });
 
   beforeEach(async () => {
     await fastify.prisma.user.deleteMany({
-      where: { email: defaultUserEmail }
+      where: { email: { in: [defaultUserEmail, requestedUserEmail] } }
     });
   });
 
   afterAll(async () => {
     await fastify.prisma.user.deleteMany({
-      where: { email: defaultUserEmail }
+      where: { email: { in: [defaultUserEmail, requestedUserEmail] } }
     });
+    await fastify.prisma.$runCommandRaw({ dropDatabase: 1 });
     await fastify.close();
   });
 
@@ -69,6 +81,28 @@ describe('dev login', () => {
 
       expect(user).toEqual(newUser(defaultUserEmail));
       expect(user.username).toBe(user.usernameDisplay);
+    });
+
+    test('should sign in with the requested email', async () => {
+      await fastify.inject({
+        method: 'GET',
+        url: `/signin?email=${requestedUserEmail}`
+      });
+
+      const user = await fastify.prisma.user.findFirstOrThrow({
+        where: { email: requestedUserEmail }
+      });
+
+      expect(user).toEqual(newUser(requestedUserEmail));
+    });
+
+    test('should reject an invalid requested email', async () => {
+      const response = await fastify.inject({
+        method: 'GET',
+        url: '/signin?email=not-an-email'
+      });
+
+      expect(response.statusCode).toBe(400);
     });
 
     test('should set the jwt_access_token cookie', async () => {

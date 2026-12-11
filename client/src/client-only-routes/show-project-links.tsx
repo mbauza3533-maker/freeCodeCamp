@@ -19,9 +19,12 @@ import ExamResultsModal from '../components/SolutionViewer/exam-results-modal';
 
 import { openModal } from '../templates/Challenges/redux/actions';
 
-import { regenerateMissingProperties } from '../../../shared-dist/utils/polyvinyl';
+import { regenerateMissingProperties } from '@freecodecamp/shared/utils/polyvinyl';
 import '../components/layouts/project-links.css';
-import { Certification } from '../../../shared-dist/config/certification-settings';
+import {
+  Certification,
+  currentCertifications
+} from '@freecodecamp/shared/config/certification-settings';
 interface ShowProjectLinksProps {
   certSlug: Certification;
   name: string;
@@ -45,7 +48,7 @@ const mapDispatchToProps = {
   openModal
 };
 
-const ShowProjectLinks = (props: ShowProjectLinksProps): JSX.Element => {
+export const ShowProjectLinks = (props: ShowProjectLinksProps): JSX.Element => {
   const [solutionState, setSolutionState] = useState(initSolutionState);
 
   const handleSolutionModalHide = () => setSolutionState(initSolutionState);
@@ -132,7 +135,6 @@ const ShowProjectLinks = (props: ShowProjectLinksProps): JSX.Element => {
         </>
       );
     }
-
     const projects = certsToProjects[certSlug];
     return (
       <>
@@ -161,7 +163,7 @@ const ShowProjectLinks = (props: ShowProjectLinksProps): JSX.Element => {
   const getCertHeading = (cert: Certification) => {
     if (cert === Certification.LegacyFullStack) {
       return 'certification.project.heading-legacy-full-stack';
-    } else if (cert === Certification.FoundationalCSharp) {
+    } else if (currentCertifications.includes(cert)) {
       return 'certification.project.heading-exam';
     } else {
       return 'certification.project.heading';
@@ -171,23 +173,26 @@ const ShowProjectLinks = (props: ShowProjectLinksProps): JSX.Element => {
   const challengeData: ChallengeData | null = completedChallenge
     ? {
         ...completedChallenge,
-        // // eslint-disable-next-line @typescript-eslint/no-unsafe-argument
+        // // oxlint-disable-next-line typescript/no-unsafe-argument
         challengeFiles:
           completedChallenge?.challengeFiles?.map(
             regenerateMissingProperties
           ) ?? null
       }
     : null;
-
   return (
-    <div data-playwright-test-label='project-links'>
+    <div data-testid='project-links'>
       {t(getCertHeading(certSlug), { user: name })}
       <Spacer size='m' />
       <Table striped>
         <thead>
           <tr>
-            <th>
-              <span className='sr-only'>{t('settings.headings.certs')}</span>
+            <th colSpan={certSlug === Certification.LegacyFullStack ? 1 : 2}>
+              {t(
+                certSlug === Certification.LegacyFullStack
+                  ? 'settings.headings.certs'
+                  : 'profile.projects'
+              )}
             </th>
           </tr>
         </thead>

@@ -5,7 +5,7 @@ import { isEmpty, isUndefined } from 'lodash';
 import debug from 'debug';
 
 import type { CommentDictionary } from '../../tools/challenge-parser/translation-parser/index.js';
-import { SuperBlocks } from '../../shared-dist/config/curriculum.js';
+import { SuperBlocks } from '@freecodecamp/shared/config/curriculum';
 import {
   SuperblockCreator,
   BlockCreator,
@@ -14,12 +14,8 @@ import {
 } from './build-superblock.js';
 
 import { buildCertification } from './build-certification.js';
-import {
-  applyFilters,
-  closestFilters,
-  Filter,
-  getSuperOrder
-} from './utils.js';
+import { getSuperOrder } from './super-order.js';
+import { applyFilters, closestFilters, type Filter } from './filter.js';
 import {
   getContentDir,
   getLanguageConfig,
@@ -30,6 +26,7 @@ import {
   getBlockStructureDir,
   type BlockStructure
 } from './file-handler.js';
+import { SHOW_UPCOMING_CHANGES } from './config.js';
 const log = debug('fcc:build-curriculum');
 
 /**
@@ -192,7 +189,6 @@ export const superBlockNames = {
   'rosetta-code': SuperBlocks.RosettaCode,
   'python-for-everybody': SuperBlocks.PythonForEverybody,
   'b1-english-for-developers': SuperBlocks.B1English,
-  'full-stack-developer': SuperBlocks.FullStackDeveloper,
   'a1-professional-spanish': SuperBlocks.A1Spanish,
   'a2-professional-spanish': SuperBlocks.A2Spanish,
   'a2-professional-chinese': SuperBlocks.A2Chinese,
@@ -204,8 +200,90 @@ export const superBlockNames = {
   'responsive-web-design-v9': SuperBlocks.RespWebDesignV9,
   'front-end-development-libraries-v9': SuperBlocks.FrontEndDevLibsV9,
   'python-v9': SuperBlocks.PythonV9,
+  'python-programming-fundamentals': SuperBlocks.PythonProgrammingFundamentals,
+  'algorithms-and-data-structures': SuperBlocks.AlgorithmsAndDataStructures,
   'relational-databases-v9': SuperBlocks.RelationalDbV9,
-  'back-end-development-and-apis-v9': SuperBlocks.BackEndDevApisV9
+  'back-end-development-and-apis-v9': SuperBlocks.BackEndDevApisV9,
+  'full-stack-developer-v9': SuperBlocks.FullStackDeveloperV9,
+  'html-forms-and-tables': SuperBlocks.HtmlFormsAndTables,
+  'learn-python-for-beginners': SuperBlocks.LearnPythonForBeginners,
+  'introduction-to-algorithms-and-data-structures':
+    SuperBlocks.IntroductionToAlgorithmsAndDataStructures,
+  'introduction-to-precalculus': SuperBlocks.IntroductionToPrecalculus,
+  'html-and-accessibility': SuperBlocks.HtmlAndAccessibility,
+  'computer-basics': SuperBlocks.ComputerBasics,
+  'basic-css': SuperBlocks.BasicCss,
+  'design-for-developers': SuperBlocks.DesignForDevelopers,
+  'absolute-and-relative-units': SuperBlocks.AbsoluteAndRelativeUnits,
+  'pseudo-classes-and-elements': SuperBlocks.PseudoClassesAndElements,
+  'css-colors': SuperBlocks.CssColors,
+  'styling-forms': SuperBlocks.StylingForms,
+  'css-box-model': SuperBlocks.CssBoxModel,
+  'css-flexbox': SuperBlocks.CssFlexbox,
+  'css-typography': SuperBlocks.CssTypography,
+  'css-and-accessibility': SuperBlocks.CssAndAccessibility,
+  'css-positioning': SuperBlocks.CssPositioning,
+  'attribute-selectors': SuperBlocks.AttributeSelectors,
+  'responsive-design': SuperBlocks.ResponsiveDesign,
+  'css-variables': SuperBlocks.CssVariables,
+  'css-grid': SuperBlocks.CssGrid,
+  'css-animations': SuperBlocks.CssAnimations,
+  'learn-oop-with-python': SuperBlocks.LearnOOPWithPython,
+  'learn-rag-mcp-fundamentals': SuperBlocks.LearnRAGAndMCPFundamentals,
+  'introduction-to-bash': SuperBlocks.IntroductionToBash,
+  'introduction-to-sql-and-postgresql':
+    SuperBlocks.IntroductionToSQLAndPostgreSQL,
+  'learn-bash-scripting': SuperBlocks.LearnBashScripting,
+  'learn-sql-and-bash': SuperBlocks.LearnSQLAndBash,
+  'introduction-to-nano': SuperBlocks.IntroductionToNano,
+  'introduction-to-git-and-github': SuperBlocks.IntroductionToGitAndGithub,
+  'introduction-to-variables-and-strings-in-javascript':
+    SuperBlocks.IntroductionToVariablesAndStringsInJS,
+  'introduction-to-booleans-and-numbers-in-javascript':
+    SuperBlocks.IntroductionToBooleansAndNumbersInJS,
+  'introduction-functions-in-javascript':
+    SuperBlocks.IntroductionToFunctionsInJS,
+  'introduction-to-arrays-in-javascript': SuperBlocks.IntroductionToArraysInJS,
+  'introduction-to-objects-in-javascript':
+    SuperBlocks.IntroductionToObjectsInJS,
+  'introduction-to-loops-in-javascript': SuperBlocks.IntroductionToLoopsInJS,
+  'javascript-fundamentals-review': SuperBlocks.JavascriptFundamentalsReview,
+  'introduction-to-higher-order-functions-and-callbacks-in-javascript':
+    SuperBlocks.IntroductionToHigherOrderFunctionsAndCallbacksInJS,
+  'learn-dom-manipulation-and-events-with-javascript':
+    SuperBlocks.LearnDomManipulationAndEventsWithJS,
+  'introduction-to-javascript-and-accessibility':
+    SuperBlocks.IntroductionToJavascriptAndAccessibility,
+  'learn-javascript-debugging': SuperBlocks.LearnJavascriptDebugging,
+  'learn-basic-regex-with-javascript': SuperBlocks.LearnBasicRegexWithJS,
+  'introduction-to-dates-in-javascript': SuperBlocks.IntroductionToDatesInJS,
+  'learn-audio-and-video-events-with-javascript':
+    SuperBlocks.LearnAudioAndVideoEventsWithJS,
+  'introduction-to-maps-and-sets-in-javascript':
+    SuperBlocks.IntroductionToMapsAndSetsInJS,
+  'learn-localstorage-and-crud-operations-with-javascript':
+    SuperBlocks.LearnLocalstorageAndCrudOperationsWithJS,
+  'introduction-to-javascript-classes':
+    SuperBlocks.IntroductionToJavascriptClasses,
+  'learn-recursion-with-javascript': SuperBlocks.LearnRecursionWithJS,
+  'introduction-to-functional-programming-with-javascript':
+    SuperBlocks.IntroductionToFunctionalProgrammingWithJS,
+  'introduction-to-asynchronous-javascript':
+    SuperBlocks.IntroductionToAsynchronousJS,
+  'introduction-to-python-basics': SuperBlocks.IntroductionToPythonBasics,
+  'learn-python-loops-and-sequences': SuperBlocks.LearnPythonLoopsAndSequences,
+  'learn-python-dictionaries-and-sets':
+    SuperBlocks.LearnPythonDictionariesAndSets,
+  'learn-error-handling-in-python': SuperBlocks.LearnErrorHandlingInPython,
+  'learn-python-classes-and-objects': SuperBlocks.LearnPythonClassesAndObjects,
+  'introduction-to-oop-in-python': SuperBlocks.IntroductionToOOPInPython,
+  'introduction-to-linear-data-structures-in-python':
+    SuperBlocks.IntroductionToLinearDataStructuresInPython,
+  'learn-algorithms-in-python': SuperBlocks.LearnAlgorithmsInPython,
+  'learn-graphs-and-trees-in-python': SuperBlocks.LearnGraphsAndTreesInPython,
+  'learn-dynamic-programming-in-python':
+    SuperBlocks.LearnDynamicProgrammingInPython,
+  'front-end-development': SuperBlocks.FrontEndDevelopment
 };
 
 export const superBlockToFilename = Object.entries(superBlockNames).reduce(
@@ -224,7 +302,7 @@ export const superBlockToFilename = Object.entries(superBlockNames).reduce(
  */
 export function addSuperblockStructure(
   superBlockFilenames: string[],
-  showComingSoon = process.env.SHOW_UPCOMING_CHANGES === 'true'
+  showComingSoon = SHOW_UPCOMING_CHANGES
 ) {
   log(`Building structure for ${superBlockFilenames.length} superblocks`);
 
@@ -328,6 +406,9 @@ export async function parseCurriculumStructure(filter?: Filter) {
     addSuperblockStructure(curriculum.superblocks)
   );
   const refinedFilter = closestFilters(superblockList, filter);
+  if (!isEmpty(filter)) {
+    console.log('Applied filter:', refinedFilter);
+  }
   const fullSuperblockList = applyFilters(superblockList, refinedFilter);
   return {
     fullSuperblockList,
@@ -336,10 +417,13 @@ export async function parseCurriculumStructure(filter?: Filter) {
 }
 
 export async function buildCurriculum(lang: string, filters?: Filter) {
+  // Block validation assumes the entire block is being built, if that's not the
+  // case, skip validation
+  const skipBlockValidation = filters?.challengeId !== undefined;
   const contentDir = getContentDir(lang);
 
   const builder = new SuperblockCreator(
-    getBlockCreator(lang, !isEmpty(filters))
+    getBlockCreator(lang, skipBlockValidation)
   );
 
   const { fullSuperblockList, certifications } =
@@ -356,7 +440,6 @@ export async function buildCurriculum(lang: string, filters?: Filter) {
     const superOrder = getSuperOrder(name);
     const upcomingSuperOrder = getSuperOrder(name, true);
 
-    // If a superblock is not in either order list it should not exist.
     if (isUndefined(superOrder) && isUndefined(upcomingSuperOrder)) {
       throw Error(`Invalid superBlock: ${name}`);
     }
@@ -364,8 +447,8 @@ export async function buildCurriculum(lang: string, filters?: Filter) {
   });
 
   for (const superblock of liveSuperblocks) {
-    fullCurriculum[superblock.name] =
-      await builder.processSuperblock(superblock);
+    const processedSuperblock = await builder.processSuperblock(superblock);
+    fullCurriculum[superblock.name] = processedSuperblock;
   }
 
   for (const cert of certifications) {

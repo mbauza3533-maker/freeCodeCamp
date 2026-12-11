@@ -1,29 +1,55 @@
-/* eslint-disable @typescript-eslint/no-base-to-string */
-import ObjectID from 'bson-objectid';
+import { ObjectId } from 'bson';
+import type { ChallengeLang } from '@freecodecamp/shared/config/curriculum';
+import {
+  getProjectSeedFiles,
+  type ProjectContentType
+} from './project-content-type.js';
 
 const sanitizeTitle = (title: string) => {
   return title.includes(':') || title.includes("'") ? `"${title}"` : title;
 };
 
 interface ChallengeOptions {
-  challengeId: ObjectID;
+  challengeId: ObjectId;
   title: string;
   dashedName: string;
   challengeType: string;
   questionCount?: number;
+  challengeLang?: ChallengeLang;
+  inputType?: string;
+  demoType?: 'onClick' | 'onLoad';
+  contentType?: ProjectContentType;
 }
 
 const buildFrontMatter = ({
   challengeId,
   title,
   dashedName,
-  challengeType
-}: ChallengeOptions) => `---
+  challengeType,
+  challengeLang,
+  inputType,
+  demoType
+}: ChallengeOptions) => {
+  const langString = challengeLang
+    ? `
+lang: ${challengeLang}`
+    : '';
+  const inputTypeString = inputType
+    ? `
+inputType: ${inputType}`
+    : '';
+  const demoTypeString = demoType
+    ? `
+demoType: ${demoType}`
+    : '';
+
+  return `---
 id: ${challengeId.toString()}
 title: ${sanitizeTitle(title)}
 challengeType: ${challengeType}
-dashedName: ${dashedName}
+dashedName: ${dashedName}${langString}${inputTypeString}${demoTypeString}
 ---`;
+};
 
 const buildFrontMatterWithVideo = ({
   challengeId,
@@ -71,19 +97,10 @@ Test 1
 \`\`\`
 `;
 
-const getQuizChallengeTemplate = (
-  options: ChallengeOptions
-): string => `${buildFrontMatter(options)}
+const getQuizChallengeTemplate = (options: ChallengeOptions): string => {
+  const count = options.questionCount!;
 
-# --description--
-
-To pass the quiz, you must correctly answer at least ${options.questionCount! == 20 ? '18' : '9'} of the ${options.questionCount!.toString()} questions below.
-
-# --quizzes--
-
-## --quiz--
-
-${`### --question--
+  const regularQuestion = `### --question--
 
 #### --text--
 
@@ -105,7 +122,65 @@ Placeholder distractor 3
 
 Placeholder answer
 
-`.repeat(options.questionCount! - 1)}
+`;
+
+  const questionWithAudio = `### --question--
+
+#### --text--
+
+Placeholder question
+
+#### --audio--
+
+\`\`\`json
+{
+  "audio": {
+    "filename": "1.1-1.mp3",
+    "startTimestamp": 5.7,
+    "finishTimestamp": 6.48
+  },
+  "transcript": [
+    {
+      "character": "Tom",
+      "text": "Hi, I'm Tom."
+    }
+  ]
+}
+\`\`\`
+
+#### --distractors--
+
+Placeholder distractor 1
+
+---
+
+Placeholder distractor 2
+
+---
+
+Placeholder distractor 3
+
+#### --answer--
+
+Placeholder answer
+
+`;
+
+  const firstQuestion = options.challengeLang
+    ? questionWithAudio
+    : regularQuestion;
+
+  return `${buildFrontMatter(options)}
+
+# --description--
+
+To pass the quiz, you must correctly answer at least ${count == 20 ? '18' : '9'} of the ${count.toString()} questions below.
+
+# --quizzes--
+
+## --quiz--
+
+${firstQuestion}${regularQuestion.repeat(Math.max(0, count - 2))}
 ### --question--
 
 #### --text--
@@ -127,6 +202,80 @@ Placeholder distractor 3
 #### --answer--
 
 Placeholder answer
+`;
+};
+
+const getLabChallengeTemplate = (options: ChallengeOptions): string => {
+  const challengeTypeToContentType: Record<string, ProjectContentType> = {
+    '25': 'html',
+    '26': 'javascript',
+    '27': 'python'
+  };
+  const contentType =
+    options.contentType ??
+    challengeTypeToContentType[options.challengeType] ??
+    'html';
+  const seedFiles = getProjectSeedFiles(contentType, options.title);
+  const seedContents = seedFiles
+    .map(({ ext, contents }) => `\`\`\`${ext}\n${contents}\n\`\`\``)
+    .join('\n\n');
+  const frontMatterOptions =
+    options.challengeType === '25'
+      ? { ...options, demoType: 'onClick' as const }
+      : options;
+  const hintCode =
+    contentType === 'python'
+      ? '({ test: () => assert(runPython(`<python expression that returns truthy>`)) });'
+      : '';
+
+  return `${buildFrontMatter(frontMatterOptions)}
+
+# --description--
+
+**Objective:** Fulfill the user stories below and get all the tests to pass to complete the lab.
+
+**User Stories:**
+
+1.
+
+# --hints--
+
+Hint text
+
+\`\`\`js
+
+${hintCode}
+\`\`\`
+
+# --seed--
+
+## --seed-contents--
+
+${seedContents}
+
+# --solutions--
+
+${seedContents}
+`;
+};
+
+const getReviewChallengeTemplate = (
+  options: ChallengeOptions
+): string => `${buildFrontMatter(options)}
+
+# --description--
+
+## Some topic
+
+- **Some topic**: Description
+
+\`\`\`md
+Some code example
+\`\`\`
+
+# --assignment--
+
+Review the ${options.title} topics and concepts.
 `;
 
 const getVideoChallengeTemplate = (
@@ -197,7 +346,25 @@ Answer 3
 
 const getMultipleChoiceChallengeTemplate = (
   options: ChallengeOptions
-): string => `${buildFrontMatter(options)}
+): string => {
+  const correctAnswerIndex = Math.floor(Math.random() * 4) + 1;
+  const feedback = (index: number) =>
+    index === correctAnswerIndex
+      ? ''
+      : `
+### --feedback--
+
+Include feedback for answer ${index} here.
+`;
+
+  const answers = [1, 2, 3, 4]
+    .map(
+      index => `Answer ${index}
+${feedback(index)}`
+    )
+    .join('\n---\n\n');
+
+  return `${buildFrontMatter(options)}
 
 # --description--
 
@@ -211,40 +378,12 @@ ${options.title} question?
 
 ## --answers--
 
-Answer 1
-
-### --feedback--
-
-Include feedback for answer 1 here, but remove these last four lines if this is the correct answer.
-
----
-
-Answer 2
-
-### --feedback--
-
-Include feedback for answer 2 here, but remove these last four lines if this is the correct answer.
-
----
-
-Answer 3
-
-### --feedback--
-
-Include feedback for answer 3 here, but remove these last four lines if this is the correct answer.
-
----
-
-Answer 4
-
-### --feedback--
-
-Include feedback for answer 4 here, but remove these last four lines if this is the correct answer.
-
+${answers}
 ## --video-solution--
 
-1
+${correctAnswerIndex}
 `;
+};
 
 const getFillInTheBlankChallengeTemplate = (
   options: ChallengeOptions
@@ -344,7 +483,7 @@ Do the assignment.
 `;
 
 interface DailyCodingChallengeOptions {
-  challengeId: ObjectID;
+  challengeId: ObjectId;
   challengeNumber: number;
 }
 
@@ -482,5 +621,12 @@ const challengeTypeToTemplate: {
   21: getDialogueChallengeTemplate,
   22: getFillInTheBlankChallengeTemplate,
   23: null,
-  24: getGenericChallengeTemplate
+  24: getGenericChallengeTemplate,
+  25: getLabChallengeTemplate,
+  26: getLabChallengeTemplate,
+  27: getLabChallengeTemplate,
+  28: null,
+  29: null,
+  30: null,
+  31: getReviewChallengeTemplate
 };

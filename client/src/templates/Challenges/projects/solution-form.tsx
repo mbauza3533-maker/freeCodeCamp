@@ -2,7 +2,7 @@ import React, { Component } from 'react';
 import { withTranslation } from 'react-i18next';
 import type { WithTranslation } from 'react-i18next';
 
-import { challengeTypes } from '../../../../../shared-dist/config/challenge-types';
+import { challengeTypes } from '@freecodecamp/shared/config/challenge-types';
 import {
   StrictSolutionForm,
   ValidatedValues
@@ -45,7 +45,7 @@ export class SolutionForm extends Component<SolutionFormProps> {
   render(): JSX.Element {
     const { challengeType, description, t } = this.props;
 
-    // back end challenges and front end projects use a single form field
+    // back end challenges and frontend projects use a single form field
     const solutionField = [
       { name: 'solution', label: t('learn.solution-link') }
     ];
@@ -73,13 +73,11 @@ export class SolutionForm extends Component<SolutionFormProps> {
 
     switch (challengeType) {
       case challengeTypes.frontEndProject:
-        formFields = solutionField;
         solutionLink =
           solutionLink + 'https://codepen.io/camperbot/full/oNvPqqo';
         break;
 
       case challengeTypes.backend:
-        formFields = solutionField;
         options.isLocalLinkAllowed = true;
         solutionLink = solutionLink + 'http://localhost:3000/';
         break;
@@ -95,7 +93,6 @@ export class SolutionForm extends Component<SolutionFormProps> {
 
       case challengeTypes.pythonProject:
       case challengeTypes.colab:
-        formFields = solutionField;
         options.isEditorLinkAllowed = true;
         solutionLink =
           solutionLink +
@@ -105,13 +102,12 @@ export class SolutionForm extends Component<SolutionFormProps> {
         break;
 
       case challengeTypes.codeAllyCert:
-        formFields = solutionField;
+      case challengeTypes.freeCodeCampOsCert:
         options.isEditorLinkAllowed = true;
         solutionLink = solutionLink + 'https://your-git-repo.url/files';
         break;
 
       default:
-        formFields = solutionField;
         solutionLink =
           solutionLink + 'https://codepen.io/camperbot/full/oNvPqqo';
     }

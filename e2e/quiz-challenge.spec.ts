@@ -1,7 +1,9 @@
 import fs from 'fs';
 import path from 'path';
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures/isolated-user';
 import { allowTrailingSlash } from './utils/url';
+
+test.use({ userPreset: 'certified' });
 
 interface QuizQuestion {
   distractors: string[];
@@ -23,7 +25,8 @@ interface PageData {
   };
 }
 
-const quizPath = '/learn/full-stack-developer/quiz-basic-html/quiz-basic-html';
+const quizPath =
+  '/learn/responsive-web-design-v9/quiz-basic-html/quiz-basic-html';
 
 test.describe('Quiz challenge', () => {
   test.beforeEach(async ({ page }) => {
@@ -45,6 +48,15 @@ test.describe('Quiz challenge', () => {
     });
 
     await page.goto(quizPath);
+  });
+
+  test('should not repeat the title in the page title when block and challenge titles match', async ({
+    page
+  }) => {
+    // Block title and challenge title are both "Basic HTML Quiz"
+    await expect(page).toHaveTitle(
+      'Basic HTML Quiz | Learn | freeCodeCamp.org'
+    );
   });
 
   test('should display a list of unanswered questions if user has not answered all questions', async ({
@@ -205,7 +217,7 @@ test.describe('Quiz challenge', () => {
     // The navigation should be blocked, the user should stay on the same page
     await expect(page).toHaveURL(
       allowTrailingSlash(
-        '/learn/full-stack-developer/quiz-basic-html/quiz-basic-html'
+        '/learn/responsive-web-design-v9/quiz-basic-html/quiz-basic-html'
       )
     );
 
@@ -223,7 +235,7 @@ test.describe('Quiz challenge', () => {
       .getByRole('button', { name: 'Yes, I want to leave the quiz' })
       .click();
 
-    await page.waitForURL('/learn/full-stack-developer/#quiz-basic-html');
+    await page.waitForURL('/learn/responsive-web-design-v9/#quiz-basic-html');
     await expect(
       page.getByRole('heading', { level: 3, name: 'Basic HTML Quiz' })
     ).toBeVisible();
@@ -235,14 +247,40 @@ test.describe('Quiz challenge', () => {
     // Wait for the page content to render
     await expect(page.getByRole('radiogroup')).toHaveCount(20);
 
-    await page.getByRole('link', { name: 'Basic HTML Quiz' }).click();
+    // navigate to /learn
+    await page.getByTestId('header-universal-nav-logo').click();
 
     await expect(page.getByRole('dialog', { name: 'Exit Quiz' })).toBeVisible();
     await page
       .getByRole('button', { name: 'Yes, I want to leave the quiz' })
       .click();
 
-    await page.waitForURL('/learn/full-stack-developer/#quiz-basic-html');
+    await expect(page).toHaveURL(allowTrailingSlash('/learn'));
+    await expect(
+      page.getByRole('heading', { name: 'Welcome back, Full Stack User.' })
+    ).toBeVisible();
+  });
+
+  test('should show a confirm exit modal when user presses the back button', async ({
+    page
+  }) => {
+    const blockPath = '/learn/responsive-web-design-v9/#quiz-basic-html';
+
+    await page.goto(blockPath);
+    await page.goto(quizPath);
+
+    await expect(page.getByRole('radiogroup')).toHaveCount(20);
+
+    await page.goBack();
+
+    await expect(page).toHaveURL(allowTrailingSlash(quizPath));
+    await expect(page.getByRole('dialog', { name: 'Exit Quiz' })).toBeVisible();
+
+    await page
+      .getByRole('button', { name: 'Yes, I want to leave the quiz' })
+      .click();
+
+    await page.waitForURL(blockPath);
     await expect(
       page.getByRole('heading', { level: 3, name: 'Basic HTML Quiz' })
     ).toBeVisible();
@@ -260,5 +298,48 @@ test.describe('Quiz challenge', () => {
     });
 
     await page.close({ runBeforeUnload: true });
+  });
+});
+
+test.describe('Quiz with audio question', () => {
+  test.beforeEach(async ({ page }) => {
+    const fixturePath = path.join(
+      __dirname,
+      'fixtures',
+      'quiz-audio-fixture.json'
+    );
+    const fixture = JSON.parse(fs.readFileSync(fixturePath, 'utf8')) as Quiz[];
+
+    // Intercept the exact page-data.json for the quiz and inject the fixture
+    await page.route(`**/page-data${quizPath}/page-data.json`, async route => {
+      const response = await route.fetch();
+      const body = await response.text();
+
+      const pageData = JSON.parse(body) as PageData;
+      pageData.result.data.challengeNode.challenge.quizzes = fixture;
+
+      await route.fulfill({
+        contentType: 'application/json',
+        body: JSON.stringify(pageData)
+      });
+    });
+
+    await page.goto(quizPath);
+  });
+
+  test('renders audio player and transcript when question has audio', async ({
+    page
+  }) => {
+    await expect(page.getByRole('radiogroup')).toHaveCount(1);
+
+    const audio = page.locator('audio');
+    await expect(audio).toHaveCount(1);
+    await expect(audio).toHaveAttribute(
+      'src',
+      'https://cdn.freecodecamp.org/curriculum/english/animation-assets/sounds/test-audio.mp3'
+    );
+
+    await page.getByText(/transcript/i).click();
+    await expect(page.getByText('Speaker: Hello world')).toBeVisible();
   });
 });
